@@ -42,11 +42,12 @@ X-XSRF-TOKEN: <nilai-dari-cookie-XSRF-TOKEN>
 2. **Login:** `POST /api/auth/login` dengan `{ "email": "...", "password": "..." }`.
 3. **Cek Sesi:** `GET /api/auth/me` untuk mendapatkan informasi profil user yang sedang aktif.
 4. **Logout:** `POST /api/auth/logout` untuk menghapus sesi dan cookie.
+5. **Ubah Password:** `POST /api/auth/change-password` dengan password lama dan password baru (butuh sesi aktif).
 
 ### B. Matriks Hak Akses (Role-Based Access Control)
 | Role | Deskripsi & Hak Akses |
 | :--- | :--- |
-| **`manager`** | Full Access: Manajemen user, system settings, master data, seluruh dokumen, laporan, analitik QC, dan audit log. |
+| **`manager`** | Full Access: Manajemen user, system settings, master data, seluruh dokumen (termasuk ubah metadata dokumen dengan status apa pun), laporan, analitik QC, dan audit log. |
 | **`uploader`** | Upload dokumen baru, edit & hapus dokumen milik sendiri yang berstatus ditolak (*rejected*), melihat notifikasi sendiri. |
 | **`qc`** | Melihat antrean verifikasi dokumen (*pending*), memverifikasi/menolak dokumen dengan catatan revisi, melihat notifikasi. |
 | **`sbap`** | Mencari, melihat detail, dan mengunduh (*single/bulk ZIP*) dokumen yang telah berstatus terverifikasi (*verified*). |
@@ -207,6 +208,52 @@ X-XSRF-TOKEN: <nilai-dari-cookie-XSRF-TOKEN>
   "message": "Logout berhasil."
 }
 ```
+
+#### `POST /api/auth/change-password`
+* **Deskripsi:** Mengubah password pengguna yang sedang login. Password lama wajib benar. Sesi yang sedang aktif tetap berlaku setelah password diubah.
+* **Akses:** Authenticated (semua role)
+* **Request Body:**
+```json
+{
+  "current_password": "password",
+  "password": "PasswordBaru123",
+  "password_confirmation": "PasswordBaru123"
+}
+```
+* **Aturan Validasi:**
+  * `current_password`: required, string, harus cocok dengan password saat ini (dicek di controller, bukan di FormRequest).
+  * `password`: required, string, minimal 8 karakter, harus sama dengan `password_confirmation`, dan harus berbeda dari `current_password`.
+* **Response 200 OK:**
+```json
+{
+  "message": "Password berhasil diubah."
+}
+```
+* **Response 422** (password lama salah):
+```json
+{
+  "message": "Password lama tidak sesuai.",
+  "errors": {
+    "current_password": [
+      "Password lama tidak sesuai."
+    ]
+  }
+}
+```
+* **Response 422** (validasi field gagal):
+```json
+{
+  "message": "Password baru minimal 8 karakter. (pesan mengikuti jenis kesalahan)",
+  "errors": {
+    "password": [
+      "Password baru minimal 8 karakter."
+    ]
+  }
+}
+```
+  * Pesan lain: `Password lama wajib diisi.`, `Password baru wajib diisi.`, `Konfirmasi password baru tidak cocok.`, `Password baru harus berbeda dari password lama.`
+* **Response 401 Unauthenticated:** Sesi tidak aktif.
+* **Catatan:** Perubahan dicatat di audit log dengan action `change_password` (`user_id`, `email`, `ip_address`).
 
 ---
 
@@ -634,16 +681,52 @@ X-XSRF-TOKEN: <nilai-dari-cookie-XSRF-TOKEN>
 ```
 
 #### `PUT /api/documents/{id}`
-* **Deskripsi:** Memperbarui metadata dokumen. Hanya untuk dokumen berstatus `tidak terverifikasi`; file dan `document_type` tidak dapat diubah. Setelah update, status otomatis direset ke `menunggu verifikasi`.
-* **Akses:** Uploader (dokumen miliknya) & Manager
+* **Deskripsi:** Memperbarui metadata dokumen. File dan `document_type` tidak dapat diubah. Setelah update berhasil, status selalu direset ke `menunggu verifikasi` dan metadata verifikasi (`verified_by`, `verified_at`, `verification_note`) dikosongkan.
+* **Akses:**
+  * **Manager**: boleh mengubah dokumen dengan status apa pun (`menunggu verifikasi`, `terverifikasi`, `tidak terverifikasi`).
+  * **Uploader**: hanya dokumen miliknya sendiri **dan** berstatus `tidak terverifikasi`. Dokumen miliknya yang berstatus `menunggu verifikasi` atau `terverifikasi` menghasilkan `422`. Dokumen milik user lain menghasilkan `403`.
+  * **QC & SBAP**: `403 Forbidden`.
+* **Field yang dapat diubah (semua opsional, minimal satu):**
+  * Semua jenis dokumen: `prodi` (harus salah satu nilai enum `Prodi`).
+  * `nilai`: `tahun_ajaran`, `mata_kuliah`, `kelas`.
+  * `ijazah`, `transkrip`, `berita_acara_sidang`: `npm`, `tahun_lulus`.
+  * `file` dan `document_type` ditolak dengan `422` bila dikirim.
+* **Request Body (contoh dokumen `nilai`):**
+```json
+{
+  "prodi": "Teknik Informatika",
+  "tahun_ajaran": "2024/2025",
+  "mata_kuliah": "Struktur Data",
+  "kelas": "A"
+}
+```
 * **Response 200 OK:**
 ```json
 {
   "message": "Dokumen berhasil diperbarui. Status direset ke menunggu verifikasi.",
-  "data": { "id": 12, "status": "Menunggu Verifikasi" }
+  "data": { "id": 12, "status": "Menunggu Verifikasi", "verified_at": null }
 }
 ```
-* **Catatan:** Dokumen yang sudah `terverifikasi` tidak dapat diperbarui (422).
+* **Response 422 Unprocessable Entity (contoh):**
+```json
+{
+  "message": "Dokumen yang sedang menunggu verifikasi tidak dapat diperbarui.",
+  "errors": { "document": ["Dokumen yang sedang menunggu verifikasi tidak dapat diperbarui."] }
+}
+```
+  * Metadata yang bentrok dengan dokumen lain (kombinasi unik yang sama) menghasilkan `422` dengan `errors.duplicate`, misalnya "Dokumen nilai dengan kombinasi tahun ajaran, prodi, mata kuliah, dan kelas yang sama sudah ada."
+  * `errors.prodi` terisi bila nilai `prodi` bukan enum yang valid.
+* **Audit:** Action `update_document` dicatat di audit log berisi field yang diubah dan `status_reset: menunggu verifikasi`.
+* **State transition:**
+```text
+menunggu verifikasi / terverifikasi / tidak terverifikasi
+      ↓  (update metadata, Manager)
+menunggu verifikasi
+
+tidak terverifikasi
+      ↓  (update metadata, Uploader pemilik)
+menunggu verifikasi
+```
 
 #### `DELETE /api/documents/{id}`
 * **Deskripsi:** Menghapus dokumen secara *soft-delete* (pindah ke tempat sampah). Hanya dokumen berstatus `tidak terverifikasi` yang dapat dihapus.

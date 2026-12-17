@@ -11,6 +11,7 @@ import {
   FileX,
   Clock,
   Search,
+  Trash2,
 } from "lucide-react";
 import React from "react";
 import { UserRole } from "@/config/rbac/rbac.config";
@@ -39,6 +40,12 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     allowedRoles: ["manager"],
   },
   {
+    label: "Tempat Sampah",
+    link: "/trash",
+    icon: Trash2,
+    allowedRoles: ["manager"],
+  },
+  {
     label: "Aktivitas Log",
     link: "/log-activity",
     icon: Logs,
@@ -61,7 +68,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     label: "Upload Dokumen",
     link: "/upload-document",
     icon: Upload,
-    allowedRoles: ["uploader"],
+    allowedRoles: ["uploader", "manager"],
   },
   {
     label: "Daftar Dokumen",
@@ -80,25 +87,25 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     label: "Verifikasi Dokumen",
     link: "/verification?status=menunggu_verifikasi",
     icon: Clock,
-    allowedRoles: ["qc"],
+    allowedRoles: ["qc", "manager"],
   },
   {
     label: "Dokumen Terverifikasi",
     link: "/verified-documents",
     icon: FileCheck,
-    allowedRoles: ["qc"],
+    allowedRoles: ["qc", "manager"],
   },
   {
     label: "Dokumen Ditolak",
     link: "/rejected-documents",
     icon: FileX,
-    allowedRoles: ["qc"],
+    allowedRoles: ["qc", "manager"],
   },
   {
     label: "Riwayat Verifikasi",
     link: "/verification-history",
     icon: History,
-    allowedRoles: ["qc"],
+    allowedRoles: ["qc", "manager"],
   },
 
   // SBAP (Subbagian Akademik) Menu Items (English Route Names)

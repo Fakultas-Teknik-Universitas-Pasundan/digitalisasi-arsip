@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Enums\DocumentStatus;
@@ -64,7 +65,21 @@ class ReportController extends Controller
             $params = $request->validated();
 
             // Generate the report
-            return $this->reportService->generate($params);
+            $response = $this->reportService->generate($params);
+
+            AuditLog::log(
+                action: AuditAction::GENERATE_REPORT->value,
+                description: "Laporan {$params['type']} dibuat untuk periode {$params['period_start']} sampai {$params['period_end']} dalam format {$params['format']}.",
+                metadata: [
+                    'type' => $params['type'],
+                    'format' => $params['format'],
+                    'period_start' => $params['period_start'],
+                    'period_end' => $params['period_end'],
+                ],
+                userId: $request->user()->id
+            );
+
+            return $response;
 
         } catch (\Exception $e) {
             // Log the full error for debugging, but don't expose internals to client

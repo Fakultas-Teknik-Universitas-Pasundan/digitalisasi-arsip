@@ -26,8 +26,9 @@ import {
   ColumnFiltersState,
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
+  OnChangeFn,
   PaginationState,
+  SortingState,
   useReactTable,
 } from "@tanstack/react-table";
 import { CloudAlert, FileX, Loader2 } from "lucide-react";
@@ -50,6 +51,8 @@ interface DataTableProps<TData, TValue> {
   setColumnFilters?: Dispatch<SetStateAction<ColumnFiltersState>>;
   globalFilter?: string;
   setGlobalFilter?: Dispatch<SetStateAction<string>>;
+  sorting?: SortingState;
+  setSorting?: OnChangeFn<SortingState>;
   filterOptions?: Record<string, { value: string; label: string }[]>;
 }
 
@@ -67,6 +70,8 @@ export function DataTableArchive<TData extends ArchiveDocument, TValue>({
   filterOptions,
   globalFilter,
   setGlobalFilter,
+  sorting,
+  setSorting,
 }: DataTableProps<TData, TValue>) {
   const [localPagination, setLocalPagination] =
     useState<PaginationState>(pagination);
@@ -89,14 +94,15 @@ export function DataTableArchive<TData extends ArchiveDocument, TValue>({
       },
     },
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     manualPagination: true,
     manualFiltering: true,
-    state: { pagination, columnFilters, globalFilter },
+    manualSorting: true,
+    state: { pagination, columnFilters, globalFilter, sorting },
     pageCount,
     onPaginationChange: setPagination,
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setGlobalFilter,
+    onSortingChange: setSorting,
     enableRowSelection: true,
     globalFilterFn: "auto",
   });

@@ -8,17 +8,10 @@ import {
   PageHeader,
   PageTitle,
 } from "@/shared/components/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
+import { Card, CardContent, CardHeader } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
 import { Input } from "@repo/ui/input";
 import { Badge } from "@repo/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/select";
 import { Skeleton } from "@repo/ui/skeleton";
 import {
   Table,
@@ -30,31 +23,22 @@ import {
 } from "@repo/ui/table";
 import { Checkbox } from "@repo/ui/checkbox";
 import { ViewArchiveModal } from "@/features/archives/components/ui/view-archive-modal";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
+import { MasterDataSelect } from "@/features/master-data/components/master-data-select";
+import { documentDownloadService } from "@/features/documents/services/document-download.service";
 import { Search, Download, FileCheck, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentItem } from "@/features/dashboard/types/dashboard.types";
-
-const PRODI_OPTIONS = [
-  "Teknik Informatika",
-  "Teknologi Pangan",
-  "Teknik Industri",
-  "Teknik Lingkungan",
-  "Teknik Mesin",
-  "Perencanaan Wilayah & Kota",
-];
-
-const DOC_TYPES = [
-  { value: "transkrip", label: "Transkrip Nilai" },
-  { value: "ijazah", label: "Ijazah" },
-  { value: "berita_acara_sidang", label: "Berita Acara Sidang" },
-  { value: "nilai", label: "Rekap Nilai" },
-];
 
 export default function AvailableArchivesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedProdi, setSelectedProdi] = useState<string>("all");
   const [selectedDocType, setSelectedDocType] = useState<string>("all");
   const [selectedDocIds, setSelectedDocIds] = useState<number[]>([]);
+  const [isBulkDownloading, setIsBulkDownloading] = useState(false);
+
+  const prodiQuery = useQuery(masterDataQueries.prodis());
+  const docTypeQuery = useQuery(masterDataQueries.documentTypes());
 
   // Directly fetch verified documents from API
   const docsQuery = useQuery(
@@ -62,13 +46,23 @@ export default function AvailableArchivesPage() {
   );
   const isLoading = docsQuery.isLoading;
 
-  const rawDocs: DocumentItem[] = docsQuery.data?.data || [];
+  const rawDocs: DocumentItem[] = useMemo(
+    () => docsQuery.data?.data || [],
+    [docsQuery.data],
+  );
 
   const filteredDocs = useMemo(() => {
     return rawDocs.filter((doc) => {
       if (searchTerm.trim()) {
         const titleStr = doc.title || doc.file_name || "";
         if (!titleStr.toLowerCase().includes(searchTerm.trim().toLowerCase())) {
+          return false;
+        }
+      }
+
+      if (selectedProdi !== "all") {
+        const docProdi = (doc.prodi || "").toLowerCase();
+        if (!docProdi.includes(selectedProdi.toLowerCase())) {
           return false;
         }
       }
@@ -85,7 +79,7 @@ export default function AvailableArchivesPage() {
 
       return true;
     });
-  }, [rawDocs, searchTerm, selectedDocType]);
+  }, [rawDocs, searchTerm, selectedProdi, selectedDocType]);
 
   const toggleSelectAll = () => {
     if (selectedDocIds.length === filteredDocs.length) {
@@ -103,14 +97,23 @@ export default function AvailableArchivesPage() {
 
   const handleDownloadSingle = (doc: DocumentItem) => {
     toast.success(`Mengunduh arsip "${doc.title || doc.file_name}"`);
-    window.open(`/api/documents/${doc.id}/download`, "_blank");
+    window.open(documentDownloadService.downloadUrl(doc.id), "_blank");
   };
 
-  const handleBulkDownload = () => {
-    if (selectedDocIds.length === 0) return;
-    toast.success(
-      `Mengunduh ${selectedDocIds.length} arsip terverifikasi (ZIP Batch)...`,
-    );
+  const handleBulkDownload = async () => {
+    if (selectedDocIds.length === 0 || isBulkDownloading) return;
+
+    setIsBulkDownloading(true);
+    toast.info(`Menyiapkan ZIP untuk ${selectedDocIds.length} arsip...`);
+
+    try {
+      await documentDownloadService.downloadMultiple(selectedDocIds);
+      toast.success(`${selectedDocIds.length} arsip diunduh sebagai ZIP.`);
+    } catch {
+      toast.error("Gagal mengunduh ZIP. Coba lagi.");
+    } finally {
+      setIsBulkDownloading(false);
+    }
   };
 
   return (
@@ -138,47 +141,39 @@ export default function AvailableArchivesPage() {
                 />
               </div>
 
-              <Select
+              <MasterDataSelect
                 value={selectedProdi}
-                onValueChange={(val) => val && setSelectedProdi(val)}
-              >
-                <SelectTrigger className="h-9 text-xs w-full sm:w-48">
-                  <SelectValue placeholder="Pilih Program Studi" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" className="text-xs">
-                    Semua Program Studi
-                  </SelectItem>
-                  {PRODI_OPTIONS.map((prodi) => (
-                    <SelectItem key={prodi} value={prodi} className="text-xs">
-                      {prodi}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onValueChange={setSelectedProdi}
+                options={(prodiQuery.data ?? []).map((prodi) => ({
+                  value: prodi.name,
+                  label: prodi.name,
+                }))}
+                placeholder="Pilih Program Studi"
+                allLabel="Semua Program Studi"
+                isLoading={prodiQuery.isLoading}
+                isError={prodiQuery.isError}
+                onRetry={() => prodiQuery.refetch()}
+                emptyLabel="Belum ada program studi aktif."
+                triggerClassName="h-9 text-xs w-full sm:w-48"
+                className="w-full sm:w-48"
+              />
 
-              <Select
+              <MasterDataSelect
                 value={selectedDocType}
-                onValueChange={(val) => val && setSelectedDocType(val)}
-              >
-                <SelectTrigger className="h-9 text-xs w-full sm:w-44">
-                  <SelectValue placeholder="Jenis Dokumen" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" className="text-xs">
-                    Semua Jenis
-                  </SelectItem>
-                  {DOC_TYPES.map((type) => (
-                    <SelectItem
-                      key={type.value}
-                      value={type.value}
-                      className="text-xs"
-                    >
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onValueChange={setSelectedDocType}
+                options={(docTypeQuery.data ?? []).map((type) => ({
+                  value: type.code,
+                  label: type.name,
+                }))}
+                placeholder="Jenis Dokumen"
+                allLabel="Semua Jenis"
+                isLoading={docTypeQuery.isLoading}
+                isError={docTypeQuery.isError}
+                onRetry={() => docTypeQuery.refetch()}
+                emptyLabel="Belum ada jenis dokumen."
+                triggerClassName="h-9 text-xs w-full sm:w-44"
+                className="w-full sm:w-44"
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -194,10 +189,13 @@ export default function AvailableArchivesPage() {
               {selectedDocIds.length > 0 && (
                 <Button
                   onClick={handleBulkDownload}
+                  disabled={isBulkDownloading}
                   className="h-9 text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-2"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Unduh Batch ({selectedDocIds.length} ZIP)
+                  {isBulkDownloading
+                    ? "Menyiapkan ZIP..."
+                    : `Unduh Batch (${selectedDocIds.length} ZIP)`}
                 </Button>
               )}
             </div>

@@ -1,21 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import {
-  Bell,
-  CheckCircle2,
-  AlertCircle,
-  Info,
-  AlertTriangle,
-  Check,
-  ExternalLink,
-  ChevronRight,
-} from "lucide-react";
-import { authQueries } from "@/features/auth/queries/auth.queries";
-import { dashboardQueries } from "@/features/dashboard/queries/dashboard.queries";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, Check, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@repo/ui/button";
 import { Badge } from "@repo/ui/badge";
 import {
@@ -27,153 +16,44 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/ui/dropdown-menu";
-
-const READ_NOTIFS_KEY = "digital_archive_read_notifications";
+import { notificationQueries } from "@/features/notifications/queries/notifications.queries";
+import {
+  notificationsService,
+  type NotificationItem,
+} from "@/features/notifications/services/notifications.service";
+import { formatRelativeTime } from "@/features/notifications/lib/relative-time";
+import { NotificationIcon } from "@/features/notifications/lib/notification-visuals";
 
 export function NotificationsDropdown() {
-  const { data: user } = useQuery(authQueries.userMe());
-  const role = user?.role || "manager";
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const auditQuery = useQuery(dashboardQueries.auditLogStats());
-  const pendingQuery = useQuery(dashboardQueries.pendingDocuments(5, 1));
+  const listQuery = useQuery(notificationQueries.list(1, 6));
+  const unreadCountQuery = useQuery(notificationQueries.unreadCount());
 
-  const [readIds, setReadIds] = useState<number[]>(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const saved = localStorage.getItem(READ_NOTIFS_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+  const notifications = listQuery.data?.data ?? [];
+  const unreadCount =
+    unreadCountQuery.data ?? listQuery.data?.meta.unread_count ?? 0;
+
+  const invalidateNotifications = () =>
+    queryClient.invalidateQueries({ queryKey: notificationQueries.all });
+
+  const markAsRead = useMutation({
+    mutationFn: (id: string) => notificationsService.markAsRead(id),
+    onSuccess: invalidateNotifications,
   });
 
-  const saveReadIds = (ids: number[]) => {
-    setReadIds(ids);
-    try {
-      localStorage.setItem(READ_NOTIFS_KEY, JSON.stringify(ids));
-    } catch (error) {
-      if (process.env.NODE_ENV !== "production") {
-        console.warn(
-          "Failed to save read notifications to localStorage:",
-          error,
-        );
-      }
-    }
-  };
+  const markAllAsRead = useMutation({
+    mutationFn: () => notificationsService.markAllAsRead(),
+    onSuccess: invalidateNotifications,
+  });
 
-  const auditLogs = auditQuery.data?.data?.recent_activities || [];
-  const pendingDocs = pendingQuery.data?.data || [];
-
-  type LocalNotification = {
-    id: number;
-    title: string;
-    message: string;
-    time: string;
-    type: "warning" | "success" | "info" | "destructive";
-    href?: string;
-  };
-
-  const notifications = React.useMemo((): LocalNotification[] => {
-    if (role === "qc" && pendingDocs.length > 0) {
-      return pendingDocs.slice(0, 5).map((doc) => ({
-        id: doc.id,
-        title: "Dokumen Perlu Verifikasi",
-        message: `${doc.title || doc.file_name || "Dokumen"} menunggu verifikasi QC.`,
-        time: "Baru saja",
-        type: "warning" as const,
-        href: "/verification",
-      }));
+  const handleNotificationClick = (item: NotificationItem) => {
+    if (!item.read_at) {
+      markAsRead.mutate(item.id);
     }
 
-    if (role === "uploader") {
-      return [
-        {
-          id: 101,
-          title: "Status Dokumen",
-          message: "Dokumen terbaru Anda telah berhasil diunggah ke sistem.",
-          time: "5 Menit lalu",
-          type: "success" as const,
-          href: "/upload-history",
-        },
-        {
-          id: 102,
-          title: "Pengingat Template",
-          message:
-            "Gunakan template transkrip standar versi 2026 untuk upload baru.",
-          time: "1 Jam lalu",
-          type: "info" as const,
-          href: "/upload-document",
-        },
-      ];
-    }
-
-    if (role === "sbap") {
-      return [
-        {
-          id: 201,
-          title: "Arsip Baru Siap Cetak",
-          message:
-            "Transkrip nilai mahasiswa baru diverifikasi dan siap diunduh.",
-          time: "10 Menit lalu",
-          type: "success" as const,
-          href: "/document-list",
-        },
-      ];
-    }
-
-    return auditLogs.slice(0, 5).map((log, idx) => {
-      const actionStr =
-        typeof log.action === "string"
-          ? log.action
-          : typeof log.action === "object" && log.action?.name
-            ? String(log.action.name)
-            : "";
-
-      return {
-        id: log.id || idx,
-        title: log.user?.name
-          ? `Aktivitas ${log.user.name}`
-          : "Aktivitas Sistem",
-        message: log.description || "Aktivitas sistem baru tercatat.",
-        time: log.date?.time ? `${log.date.time} WIB` : "Baru saja",
-        type:
-          actionStr.includes("reject") || actionStr.includes("delete")
-            ? ("destructive" as const)
-            : actionStr.includes("verify")
-              ? ("success" as const)
-              : ("info" as const),
-        href:
-          actionStr.includes("reject") || actionStr.includes("delete")
-            ? "/rejected-documents"
-            : actionStr.includes("verify")
-              ? "/verified-documents"
-              : "/log-activity",
-      };
-    });
-  }, [role, auditLogs, pendingDocs]);
-
-  const unreadCount = notifications.filter(
-    (n) => !readIds.includes(n.id),
-  ).length;
-
-  const markAllAsRead = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const allIds = Array.from(
-      new Set([...readIds, ...notifications.map((n) => n.id)]),
-    );
-    saveReadIds(allIds);
-  };
-
-  const markSingleAsRead = (id: number) => {
-    if (!readIds.includes(id)) {
-      saveReadIds([...readIds, id]);
-    }
-  };
-
-  const handleNotifClick = (id: number, href?: string) => {
-    markSingleAsRead(id);
-    router.push(href ?? "/notifications");
+    router.push(item.action_url ?? "/notifications");
   };
 
   return (
@@ -189,8 +69,8 @@ export function NotificationsDropdown() {
       >
         <Bell className="w-5 h-5 text-muted-foreground" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-sm animate-pulse">
-            {unreadCount}
+          <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow-sm">
+            {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </DropdownMenuTrigger>
@@ -216,10 +96,18 @@ export function NotificationsDropdown() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={markAllAsRead}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  markAllAsRead.mutate();
+                }}
+                disabled={markAllAsRead.isPending}
                 className="text-[11px] h-7 px-2 text-muted-foreground hover:text-foreground"
               >
-                <Check className="w-3 h-3 mr-1" />
+                {markAllAsRead.isPending ? (
+                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                ) : (
+                  <Check className="w-3 h-3 mr-1" />
+                )}
                 Tandai dibaca
               </Button>
             )}
@@ -228,52 +116,51 @@ export function NotificationsDropdown() {
         <DropdownMenuSeparator className="m-0" />
 
         <div className="max-h-80 overflow-y-auto divide-y divide-border/40">
-          {notifications.length > 0 ? (
-            notifications.map((item) => {
-              const isRead = readIds.includes(item.id);
-              return (
-                <DropdownMenuItem
-                  key={item.id}
-                  className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors group ${
-                    isRead ? "opacity-60 bg-transparent" : "bg-muted/30"
-                  }`}
-                  onClick={() => handleNotifClick(item.id, item.href)}
-                >
-                  {item.type === "destructive" ? (
-                    <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-                  ) : item.type === "warning" ? (
-                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  ) : item.type === "success" ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  ) : (
-                    <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-                  )}
+          {listQuery.isLoading ? (
+            <div className="p-6 flex items-center justify-center text-xs text-muted-foreground gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Memuat notifikasi...
+            </div>
+          ) : listQuery.isError ? (
+            <div className="p-6 text-center text-xs text-rose-600">
+              Gagal memuat notifikasi.
+            </div>
+          ) : notifications.length > 0 ? (
+            notifications.map((item) => (
+              <DropdownMenuItem
+                key={item.id}
+                className={`p-3.5 flex items-start gap-3 cursor-pointer transition-colors ${
+                  item.read_at ? "opacity-60" : "bg-muted/30"
+                }`}
+                onClick={() => handleNotificationClick(item)}
+              >
+                <NotificationIcon
+                  type={item.type}
+                  className="w-4 h-4 shrink-0 mt-0.5"
+                />
 
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-foreground">
-                        {item.title}
-                      </p>
-                      <span className="text-[10px] text-muted-foreground">
-                        {item.time}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {item.message}
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-foreground">
+                      {item.title}
                     </p>
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                      {formatRelativeTime(item.created_at)}
+                    </span>
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5 opacity-50" />
-                </DropdownMenuItem>
-              );
-            })
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {item.message}
+                  </p>
+                </div>
+              </DropdownMenuItem>
+            ))
           ) : (
             <div className="p-6 text-center text-xs text-muted-foreground">
-              Tidak ada notifikasi baru.
+              Tidak ada notifikasi.
             </div>
           )}
         </div>
 
-        {/* Bottom Button: See All Notifications */}
         <DropdownMenuSeparator className="m-0" />
         <div className="p-2 bg-muted/20 text-center">
           <Link

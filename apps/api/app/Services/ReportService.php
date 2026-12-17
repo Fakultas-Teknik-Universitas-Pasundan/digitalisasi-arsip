@@ -9,7 +9,7 @@ use App\Exports\ReportExport;
 use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\User;
-use Illuminate\Support\Carbon;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 

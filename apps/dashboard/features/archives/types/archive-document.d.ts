@@ -19,15 +19,14 @@ interface ArchiveDocument {
   updated_at: Date;
 }
 
-type ArchiveDocumentTypeKey = "GRADE" | "CERTIFICATE" | "TRANSCRIPT" | "SIDANG";
+type ArchiveDocumentTypeKey =
+  | "nilai"
+  | "transkrip"
+  | "ijazah"
+  | "berita_acara_sidang";
 type ArchiveDocumentType =
   | "Nilai"
   | "Ijazah"
   | "Transkrip"
   | "Berita Acara Sidang";
 
-type ArchiveDocumentStatusKey = "PENDING" | "VERIFIED" | "REJECTED";
-type ArchiveDocumentStatus =
-  | "Menunggu Verifikasi"
-  | "Diverifikaksi"
-  | "Ditolak";

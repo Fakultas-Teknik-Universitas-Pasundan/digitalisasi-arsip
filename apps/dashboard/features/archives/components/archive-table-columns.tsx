@@ -5,10 +5,11 @@ import { Checkbox } from "@repo/ui/checkbox";
 import { ColumnDef } from "@tanstack/react-table";
 import { DataTableViewOptions } from "@repo/ui/data-table";
 import { ActionDropdownArchive } from "../components/ui/action-dropdown-archive";
+import { ARCHIVE_DOCUMENT_TYPE } from "@/features/archives/constants/archive-document";
 import {
-  ARCHIVE_DOCUMENT_STATUS,
-  ARCHIVE_DOCUMENT_TYPE,
-} from "@/features/archives/constants/archive-document";
+  DOCUMENT_STATUS_LABEL,
+  resolveDocumentStatus,
+} from "@/features/documents/types/document-status";
 
 export const archiveTableColumns: ColumnDef<ArchiveDocument>[] = [
   {
@@ -49,6 +50,7 @@ export const archiveTableColumns: ColumnDef<ArchiveDocument>[] = [
     accessorKey: "npm",
     header: "NPM",
     enableColumnFilter: false,
+    enableSorting: false,
     enableHiding: false,
   },
   {
@@ -70,12 +72,18 @@ export const archiveTableColumns: ColumnDef<ArchiveDocument>[] = [
     enableHiding: false,
   },
   {
+    accessorKey: "prodi",
+    header: "Program Studi",
+  },
+  {
     accessorKey: "mata_kuliah",
     header: "Mata Kuliah",
+    enableSorting: false,
   },
   {
     accessorKey: "tahun_ajaran",
     header: "Tahun Ajaran",
+    enableSorting: false,
   },
   {
     accessorKey: "status",
@@ -93,8 +101,7 @@ export const archiveTableColumns: ColumnDef<ArchiveDocument>[] = [
 
       return (
         <Badge variant={badgeVariant}>
-          {ARCHIVE_DOCUMENT_STATUS[status as ArchiveDocumentStatusKey] ||
-            status}
+          {DOCUMENT_STATUS_LABEL[resolveDocumentStatus(status)]}
         </Badge>
       );
     },

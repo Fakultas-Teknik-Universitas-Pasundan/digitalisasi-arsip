@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@repo/ui/card";
+import { EditMetadataModal } from "@/features/archives/components/ui/edit-metadata-modal";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
 import { ViewArchiveModal } from "@/features/archives/components/ui/view-archive-modal";
 import { useDocumentList } from "../hooks/use-document-list";
 import { useDocumentDownload } from "../hooks/use-document-download";
@@ -17,6 +20,10 @@ export function UploaderDocumentListView() {
     setSearchQuery,
     selectedStatus,
     setSelectedStatus,
+    selectedProdi,
+    setSelectedProdi,
+    sortValue,
+    setSortValue,
     page,
     setPage,
     stats,
@@ -28,8 +35,12 @@ export function UploaderDocumentListView() {
 
   const { handleDownload } = useDocumentDownload();
 
+  const prodisQuery = useQuery(masterDataQueries.prodis());
+  const prodiOptions = (prodisQuery.data ?? []).map((prodi) => prodi.name);
+
   const [selectedDocId, setSelectedDocId] = useState<number | null>(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [editDoc, setEditDoc] = useState<ArchiveDocument | null>(null);
 
   const handleView = (id: number) => {
     setSelectedDocId(id);
@@ -49,12 +60,18 @@ export function UploaderDocumentListView() {
             onSearchChange={setSearchQuery}
             selectedStatus={selectedStatus}
             onStatusChange={setSelectedStatus}
+            selectedProdi={selectedProdi}
+            onProdiChange={setSelectedProdi}
+            prodiOptions={prodiOptions}
+            sortValue={sortValue}
+            onSortChange={setSortValue}
           />
           <DocumentListTable
             documents={documents}
             isLoading={isLoading}
             onView={handleView}
             onDownload={handleDownload}
+            onEdit={setEditDoc}
           />
           <DocumentListPagination
             meta={meta}
@@ -69,6 +86,15 @@ export function UploaderDocumentListView() {
           id={selectedDocId}
           open={viewModalOpen}
           onOpenChange={setViewModalOpen}
+        />
+      )}
+
+      {editDoc && (
+        <EditMetadataModal
+          document={editDoc}
+          onOpenChange={(open) => {
+            if (!open) setEditDoc(null);
+          }}
         />
       )}
     </div>

@@ -31,7 +31,14 @@ export default function ProfilePage() {
 
   const userName = user?.name ?? "User";
   const userEmail = user?.email ?? "";
+  const userNip = user?.nip || "Belum diisi";
   const roleLabel = user?.role ? (ROLE_LABELS[user.role] ?? user.role) : "User";
+  const registeredAt = user?.created_at
+    ? new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "long",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date(user.created_at))
+    : "Belum diketahui";
 
   return (
     <>
@@ -47,7 +54,6 @@ export default function ProfilePage() {
             <div className="grid">
               <p className="font-semibold text-lg">{userName}</p>
               <p className="text-sm opacity-90">{roleLabel}</p>
-              <p className="text-xs font-light opacity-75">Fakultas Teknik</p>
             </div>
           </div>
         </CardHeader>
@@ -77,13 +83,13 @@ export default function ProfilePage() {
               </FieldContent>
             </Field>
             <Field>
-              <FieldLabel>Fakultas</FieldLabel>
+              <FieldLabel>NIP</FieldLabel>
               <FieldContent>
                 <InputGroup>
                   <InputGroupAddon>
                     <School className="size-4" />
                   </InputGroupAddon>
-                  <InputGroupInput value={"Fakultas Teknik"} readOnly />
+                  <InputGroupInput value={userNip} readOnly />
                 </InputGroup>
               </FieldContent>
             </Field>
@@ -97,8 +103,8 @@ export default function ProfilePage() {
               <Badge variant="outline">{roleLabel}</Badge>
             </div>
             <div className="flex justify-between items-center">
-              <p className="text-muted-foreground text-sm">Status Akun:</p>
-              <p className="font-medium text-sm text-green-600">Aktif</p>
+              <p className="text-muted-foreground text-sm">Terdaftar Sejak:</p>
+              <p className="font-medium text-sm">{registeredAt}</p>
             </div>
           </div>
         </CardContent>
@@ -108,7 +114,7 @@ export default function ProfilePage() {
         <Shield className="size-4 text-blue-600 dark:text-blue-400" />
         <AlertTitle>Informasi Keamanan</AlertTitle>
         <AlertDescription className="text-inherit font-light">
-          Email dan fakultas tidak dapat diubah sendiri. Hubungi administrator
+          Email dan NIP tidak dapat diubah sendiri. Hubungi administrator
           sistem untuk perubahan data tersebut.
         </AlertDescription>
       </Alert>

@@ -37,11 +37,10 @@ import {
   Legend,
 } from "recharts";
 import type { QCStaffStat } from "../../types/dashboard.types";
-import { dashboardQueries } from "../../queries/dashboard.queries";
+import { reportQueries } from "@/features/reports/queries/report.queries";
 
 interface QCPerformanceSectionProps {
   isLoading?: boolean;
-  data: QCStaffStat[];
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -71,7 +70,6 @@ const getFilterDates = (filter: string) => {
 
 export function QCPerformanceSection({
   isLoading,
-  data,
 }: QCPerformanceSectionProps) {
   const [qcFilter, setQcFilter] = useState("Minggu Ini");
   const [currentPage, setCurrentPage] = useState(1);
@@ -81,70 +79,44 @@ export function QCPerformanceSection({
     [qcFilter],
   );
 
-  // Fetch date-filtered API stats dynamically when filter changes
-  const filterStatsQuery = useQuery(dashboardQueries.stats(startDate, endDate));
-  const filterAuditQuery = useQuery(
-    dashboardQueries.auditLogStats(startDate, endDate),
+  const qcQuery = useQuery(
+    reportQueries.qcPerformance({
+      start_date: startDate,
+      end_date: endDate,
+      per_page: 100,
+    }),
   );
 
-  const isFilterLoading =
-    filterStatsQuery.isFetching || filterAuditQuery.isFetching;
-  const isSectionLoading = isLoading || isFilterLoading;
+  const isSectionLoading = isLoading || qcQuery.isPending;
 
   const handleFilterChange = (val: string) => {
     setQcFilter(val);
     setCurrentPage(1);
   };
 
-  const rawQC = (
-    filterStatsQuery.data?.data as unknown as Record<string, unknown>
-  )?.qc_staff_stats as QCStaffStat[] | undefined;
+  const displayData = useMemo<QCStaffStat[]>(() => {
+    const items = qcQuery.data?.data ?? [];
 
-  const filteredReportData = filterStatsQuery.data?.data;
-
-  // Process data with API response or fallback scaling based on API totals
-  const displayData = useMemo(() => {
-    if (Array.isArray(rawQC) && rawQC.length > 0) {
-      return rawQC;
-    }
-
-    if (!data || data.length === 0) return [];
-
-    if (!filteredReportData) return data;
-
-    const totalVerifiedFromApi = filteredReportData.verified_documents ?? 0;
-    const totalRejectedFromApi = filteredReportData.rejected_documents ?? 0;
-
-    const defaultTotalVerified =
-      data.reduce((acc, s) => acc + s.terverifikasi, 0) || 1;
-    const defaultTotalRejected =
-      data.reduce((acc, s) => acc + s.ditolak, 0) || 1;
-
-    return data.map((staff) => {
-      const scaleVerified =
-        totalVerifiedFromApi > 0
-          ? Math.max(
-              1,
-              Math.round(
-                (staff.terverifikasi / defaultTotalVerified) *
-                  totalVerifiedFromApi,
-              ),
-            )
-          : staff.terverifikasi;
-      const scaleRejected =
-        totalRejectedFromApi > 0
-          ? Math.round(
-              (staff.ditolak / defaultTotalRejected) * totalRejectedFromApi,
-            )
-          : staff.ditolak;
-
-      return {
-        ...staff,
-        terverifikasi: scaleVerified,
-        ditolak: scaleRejected,
-      };
-    });
-  }, [data, rawQC, filteredReportData]);
+    return items.map((item) => ({
+      id: item.id,
+      staff: item.staff,
+      role: item.role,
+      email: item.email,
+      terverifikasi: item.terverifikasi,
+      ditolak: item.ditolak,
+      avgTime: item.avg_time,
+      successRate: item.accuracy_rate,
+      isOnline: item.is_online,
+      lastSeen: item.last_seen_at
+        ? new Date(item.last_seen_at).toLocaleString("id-ID", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : undefined,
+    }));
+  }, [qcQuery.data]);
 
   if (isSectionLoading) {
     return (
@@ -236,7 +208,7 @@ export function QCPerformanceSection({
                 <span className="font-semibold text-foreground">
                   Grafik 10 Staff Paling Produktif
                 </span>
-                <span>Menampilkan 10 dari {data.length} Staf QC</span>
+                <span>Menampilkan 10 dari {displayData.length} Staf QC</span>
               </div>
               <div className="h-64 w-full pt-2">
                 <ResponsiveContainer width="100%" height="100%">
@@ -373,8 +345,8 @@ export function QCPerformanceSection({
                 <div className="flex items-center justify-between px-4 py-3 bg-muted/20 border-t border-border/60 text-xs">
                   <span className="text-muted-foreground">
                     Menampilkan {startIndex + 1} -{" "}
-                    {Math.min(startIndex + ITEMS_PER_PAGE, data.length)} dari{" "}
-                    {data.length} Staf QC
+                    {Math.min(startIndex + ITEMS_PER_PAGE, displayData.length)}{" "}
+                    dari {displayData.length} Staf QC
                   </span>
                   <div className="flex items-center gap-1.5">
                     <Button

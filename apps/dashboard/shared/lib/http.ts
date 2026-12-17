@@ -19,6 +19,16 @@ export const http = axios.create({
   },
 });
 
+/**
+ * Bangun URL absolut ke backend API. Dipakai untuk tautan/unduhan yang tidak
+ * melewati instance axios (mis. window.open), karena path relatif akan jatuh
+ * ke origin dashboard dan berakhir 404.
+ */
+export const apiUrl = (path: string) => {
+  const base = (http.defaults.baseURL ?? "").replace(/\/$/, "");
+  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+};
+
 http.interceptors.request.use(async (config) => {
   if (config.data instanceof FormData) {
     delete config.headers["Content-Type"];

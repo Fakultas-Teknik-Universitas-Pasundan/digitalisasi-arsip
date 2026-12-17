@@ -337,7 +337,8 @@ LOGIN_CLEANUP_AFTER_MINUTES=10
     php artisan view:cache
     ```
 - [ ] Set up SSL/HTTPS
-- [ ] Set up database backups
+- [ ] Set up database backups — lihat [`docs/backup-restore-guide.md`](docs/backup-restore-guide.md)
+- [ ] Pasang cron scheduler: `* * * * * cd /path/apps/api && php artisan schedule:run`
 - [ ] Monitor audit logs
 
 ---

@@ -5,6 +5,9 @@ export interface DocumentListParams {
   per_page?: number;
   search?: string;
   status?: string;
+  prodi?: string;
+  sort_by?: string;
+  sort_direction?: "asc" | "desc";
 }
 
 export const documentListService = {

@@ -1,83 +1,72 @@
 import { http } from "@/shared/lib/http";
 
-export interface NotificationItemData {
-  id: number;
+export type NotificationType = "info" | "success" | "warning" | "danger";
+
+export interface NotificationItem {
+  id: string;
+  user_id: number;
   title: string;
   message: string;
-  time: string;
-  type: "info" | "success" | "warning" | "destructive";
-  read?: boolean;
+  type: NotificationType;
+  action_url: string | null;
+  read_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
-const READ_NOTIFS_KEY = "digital_archive_read_notifications";
+export interface NotificationListMeta extends MetaPagination {
+  unread_count: number;
+}
+
+export interface NotificationListResponse {
+  message: string;
+  data: NotificationItem[];
+  meta: NotificationListMeta;
+}
+
+export interface FetchNotificationsParams {
+  page?: number;
+  perPage?: number;
+  unreadOnly?: boolean;
+  search?: string;
+}
 
 export const notificationsService = {
-  /**
-   * Graceful Fallback Pattern:
-   * Tries to fetch notifications from Backend API (/api/notifications).
-   * Fallbacks gracefully to localStorage if endpoint is not deployed yet.
-   * // TODO: REVISI_BACKEND.md - Add /api/notifications GET endpoint
-   */
-  async getNotifications(): Promise<NotificationItemData[]> {
-    try {
-      const res =
-        await http.get<ApiResponse<NotificationItemData[]>>(
-          "/api/notifications",
-        );
-      if (res.data?.data) {
-        return res.data.data;
-      }
-    } catch {
-      // Graceful fallback to localStorage / mock storage
-    }
-
-    try {
-      const savedRead = localStorage.getItem(READ_NOTIFS_KEY);
-      const readIds: number[] = savedRead ? JSON.parse(savedRead) : [];
-
-      const defaultItems: NotificationItemData[] = [
-        {
-          id: 101,
-          title: "Status Dokumen Terbaru",
-          message: "Dokumen transkrip nilai telah diverifikasi oleh tim QC.",
-          time: "5 Menit lalu",
-          type: "success",
+  async getNotifications(
+    params: FetchNotificationsParams = {},
+  ): Promise<NotificationListResponse> {
+    const { data } = await http.get<NotificationListResponse>(
+      "/api/notifications",
+      {
+        params: {
+          page: params.page ?? 1,
+          per_page: params.perPage ?? 10,
+          unread_only: params.unreadOnly ?? false,
+          search: params.search?.trim() || undefined,
         },
-        {
-          id: 102,
-          title: "Pengingat Format PDF",
-          message: "Gunakan template transkrip nilai standar versi 2026.",
-          time: "1 Jam lalu",
-          type: "info",
-        },
-      ];
+      },
+    );
 
-      return defaultItems.map((item) => ({
-        ...item,
-        read: readIds.includes(item.id),
-      }));
-    } catch {
-      return [];
-    }
+    return data;
   },
 
-  async markAsRead(id: number): Promise<void> {
-    try {
-      await http.post(`/api/notifications/${id}/read`);
-    } catch {
-      // Graceful fallback to localStorage
-      try {
-        const saved = localStorage.getItem(READ_NOTIFS_KEY);
-        const readIds: number[] = saved ? JSON.parse(saved) : [];
-        if (!readIds.includes(id)) {
-          localStorage.setItem(
-            READ_NOTIFS_KEY,
-            JSON.stringify([...readIds, id]),
-          );
-        }
-      } catch {
-        // ignore storage error
-      }
-    }
+  async getUnreadCount(): Promise<number> {
+    const { data } = await http.get<{ message: string; unread_count: number }>(
+      "/api/notifications/unread-count",
+    );
+
+    return data.unread_count;
+  },
+
+  async markAsRead(id: string): Promise<void> {
+    await http.patch(`/api/notifications/${id}/read`);
+  },
+
+  async markAllAsRead(): Promise<void> {
+    await http.post("/api/notifications/mark-all-read");
+  },
+
+  async deleteNotification(id: string): Promise<void> {
+    await http.delete(`/api/notifications/${id}`);
   },
 };

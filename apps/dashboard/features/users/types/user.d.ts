@@ -5,6 +5,7 @@ interface User {
   nip: string | null;
   role: Lowercase<UserRole>;
   email_verified_at: Date | null;
+  created_at?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -7,12 +7,16 @@ use App\Enums\ModelType;
 use App\Http\Requests\BulkActionRequest;
 use App\Models\AuditLog;
 use App\Models\Document;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use OpenApi\Attributes as OA;
 use ZipArchive;
 
 class DocumentDownloadController extends Controller
 {
+    private const DISK = 'r2';
+
     /**
      * Download the specified document.
      */
@@ -37,7 +41,7 @@ class DocumentDownloadController extends Controller
     {
         $this->authorize('download', $document);
 
-        if (! Storage::exists($document->file_path)) {
+        if (! Storage::disk(self::DISK)->exists($document->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -54,7 +58,7 @@ class DocumentDownloadController extends Controller
             modelId: $document->id
         );
 
-        return Storage::download(
+        return Storage::disk(self::DISK)->download(
             $document->file_path,
             $document->file_name,
             ['Content-Type' => 'application/pdf']
@@ -105,9 +109,7 @@ class DocumentDownloadController extends Controller
         }
 
         foreach ($documents as $document) {
-            $filePath = Storage::path($document->file_path);
-
-            if (file_exists($filePath)) {
+            if (Storage::disk(self::DISK)->exists($document->file_path)) {
                 $fileName = $document->file_name;
                 $counter = 1;
 
@@ -117,7 +119,10 @@ class DocumentDownloadController extends Controller
                     $counter++;
                 }
 
-                $zip->addFile($filePath, $fileName);
+                $zip->addFromString(
+                    $fileName,
+                    Storage::disk(self::DISK)->get($document->file_path)
+                );
             }
         }
 
@@ -133,6 +138,105 @@ class DocumentDownloadController extends Controller
         );
 
         return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Riwayat unduhan dokumen (diambil dari audit log aksi download_document).
+     * SBAP hanya melihat unduhan miliknya sendiri, Manager melihat semua.
+     */
+    #[OA\Get(
+        path: '/api/documents/download-history',
+        operationId: 'getDocumentDownloadHistory',
+        summary: 'Download History (UC-10)',
+        description: "Riwayat unduhan dokumen dari audit log (Manager & SBAP). SBAP hanya menerima riwayat unduhannya sendiri.",
+        security: [['cookieAuth' => []]],
+        tags: ['Documents'],
+        parameters: [
+            new OA\Parameter(name: 'search', in: 'query', description: 'Cari nama file, NPM, prodi, atau deskripsi', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'start_date', in: 'query', description: 'Filter dari tanggal (YYYY-MM-DD)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'end_date', in: 'query', description: 'Filter sampai tanggal (YYYY-MM-DD)', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'per_page', in: 'query', description: 'Jumlah data per halaman', schema: new OA\Schema(type: 'integer', default: 20)),
+            new OA\Parameter(name: 'page', in: 'query', description: 'Nomor halaman', schema: new OA\Schema(type: 'integer', default: 1)),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Riwayat unduhan berhasil diambil'),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.')])),
+            new OA\Response(response: 403, description: 'Forbidden', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'This action is unauthorized.')])),
+        ]
+    )]
+    public function history(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user->hasRole('sbap') && ! $user->hasRole('manager')) {
+            abort(403, 'This action is unauthorized.');
+        }
+
+        $perPage = min((int) $request->input('per_page', 20), 100);
+        $documentType = ModelType::DOCUMENT->value;
+
+        $query = AuditLog::query()
+            ->leftJoin('documents', function ($join) use ($documentType) {
+                $join->on('documents.id', '=', 'audit_logs.model_id')
+                    ->where('audit_logs.model_type', '=', $documentType);
+            })
+            ->where('audit_logs.action', AuditAction::DOWNLOAD_DOCUMENT->value)
+            ->select([
+                'audit_logs.*',
+                'documents.file_name as document_file_name',
+                'documents.npm as document_npm',
+                'documents.prodi as document_prodi',
+            ])
+            ->with('user');
+
+        if ($user->hasRole('sbap')) {
+            $query->where('audit_logs.user_id', $user->id);
+        }
+
+        if ($request->filled('start_date')) {
+            $query->whereDate('audit_logs.created_at', '>=', $request->input('start_date'));
+        }
+
+        if ($request->filled('end_date')) {
+            $query->whereDate('audit_logs.created_at', '<=', $request->input('end_date'));
+        }
+
+        if ($request->filled('search')) {
+            $search = addcslashes((string) $request->input('search'), '%_\\');
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('documents.file_name', 'like', "%{$search}%")
+                    ->orWhere('documents.npm', 'like', "%{$search}%")
+                    ->orWhere('documents.prodi', 'like', "%{$search}%")
+                    ->orWhere('audit_logs.description', 'like', "%{$search}%");
+            });
+        }
+
+        $logs = $query->orderByDesc('audit_logs.created_at')->paginate($perPage);
+
+        $logs->through(function ($log) use ($documentType) {
+            return [
+                'id' => $log->id,
+                'document_id' => $log->model_type === $documentType ? $log->model_id : null,
+                'file_name' => $log->document_file_name ?? ($log->metadata['file_name'] ?? null),
+                'npm' => $log->document_npm,
+                'prodi' => $log->document_prodi,
+                'user_name' => $log->user?->name ?? 'System',
+                'description' => $log->description,
+                'total_files' => $log->metadata['total_files'] ?? null,
+                'downloaded_at' => $log->created_at?->toISOString(),
+            ];
+        });
+
+        return response()->json([
+            'message' => 'Riwayat unduhan berhasil diambil.',
+            'data' => $logs->items(),
+            'meta' => [
+                'current_page' => $logs->currentPage(),
+                'last_page' => $logs->lastPage(),
+                'per_page' => $logs->perPage(),
+                'total' => $logs->total(),
+            ],
+        ], 200);
     }
 
     /**
@@ -161,7 +265,7 @@ class DocumentDownloadController extends Controller
         // the same authorization rules as download.
         $this->authorize('download', $document);
 
-        if (! Storage::exists($document->file_path)) {
+        if (! Storage::disk(self::DISK)->exists($document->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -178,7 +282,7 @@ class DocumentDownloadController extends Controller
             modelId: $document->id
         );
 
-        return Storage::response(
+        return Storage::disk(self::DISK)->response(
             $document->file_path,
             $document->file_name,
             [

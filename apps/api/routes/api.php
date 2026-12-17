@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\DocumentTypeController;
@@ -11,7 +12,6 @@ use App\Http\Controllers\ProdiController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemSettingController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // Authentication routes (public)
@@ -24,6 +24,7 @@ Route::post('/auth/check-email', [AuthController::class, 'checkEmail']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
 
     // Notifications API
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -46,11 +47,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('users', UserController::class);
     Route::post('/users/delete-multiple', [UserController::class, 'destroyMultiple']);
 
+    // Backup database & arsip - Only accessible by manager
+    Route::get('/backups', [BackupController::class, 'index']);
+    Route::post('/backups', [BackupController::class, 'store']);
+    Route::get('/backups/verifications/latest', [BackupController::class, 'latestVerification']);
+    Route::post('/backups/verify', [BackupController::class, 'verify']);
+    Route::get('/backups/{backup}/download', [BackupController::class, 'download']);
+
     // Audit Log / Activity Monitoring (UC-03) - Only accessible by manager
     Route::get('/audit-logs', [AuditLogController::class, 'index']);
     Route::get('/audit-logs/statistics', [AuditLogController::class, 'statistics']);
     Route::get('/audit-logs/export', [AuditLogController::class, 'export']);
-
 
     // Document Verification (UC-08) - QC & Manager only
     // IMPORTANT: These must be BEFORE apiResource to prevent route collision
@@ -60,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/documents/{document}/verify', [DocumentVerificationController::class, 'verify']);
 
     // Document Download (UC-10) - Manager & SBAP only
+    Route::get('/documents/download-history', [DocumentDownloadController::class, 'history']);
     Route::get('/documents/{document}/download', [DocumentDownloadController::class, 'download']);
     Route::post('/documents/download-multiple', [DocumentDownloadController::class, 'downloadMultiple']);
     Route::post('/documents/delete-multiple', [DocumentController::class, 'destroyMultiple']);
@@ -79,4 +87,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/reports/generate', [ReportController::class, 'generate']);
     Route::get('/reports/dashboard', [ReportController::class, 'dashboardStats']);
     Route::get('/reports/qc-performance', [ReportController::class, 'qcPerformance']);
+
+    // test r2
+    Route::get('/test-r2', function () {
+        try {
+            $files = Storage::disk('r2')->files();
+
+            return response()->json(['status' => 'success', 'files' => $files]);
+        } catch (Exception $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+    });
+
 });

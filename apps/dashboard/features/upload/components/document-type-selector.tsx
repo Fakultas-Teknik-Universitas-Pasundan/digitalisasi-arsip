@@ -1,13 +1,17 @@
 "use client";
 
 import React from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
+import { Button } from "@repo/ui/button";
+import { Skeleton } from "@repo/ui/skeleton";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
 
-export type DocumentTypeOption =
-  | "nilai"
-  | "transkrip"
-  | "ijazah"
-  | "berita_acara_sidang";
+/**
+ * Kode jenis dokumen mengikuti master data backend (`document_types.code`).
+ */
+export type DocumentTypeOption = string;
 
 interface DocumentTypeSelectorProps {
   selectedType: DocumentTypeOption | null;
@@ -18,32 +22,8 @@ export function DocumentTypeSelector({
   selectedType,
   onSelect,
 }: DocumentTypeSelectorProps) {
-  const options: {
-    id: DocumentTypeOption;
-    title: string;
-    description: string;
-  }[] = [
-    {
-      id: "nilai",
-      title: "Nilai Mata Kuliah",
-      description: "Dokumen nilai mahasiswa per mata kuliah",
-    },
-    {
-      id: "transkrip",
-      title: "Transkrip (Formal/Sementara)",
-      description: "Transkrip nilai mahasiswa",
-    },
-    {
-      id: "ijazah",
-      title: "Ijazah",
-      description: "Dokumen ijazah kelulusan",
-    },
-    {
-      id: "berita_acara_sidang",
-      title: "Berita Acara Sidang",
-      description: "Dokumen berita acara pelaksanaan sidang mahasiswa",
-    },
-  ];
+  const typesQuery = useQuery(masterDataQueries.documentTypes());
+  const options = typesQuery.data ?? [];
 
   return (
     <Card className="border border-border/60 bg-card shadow-sm">
@@ -53,44 +33,74 @@ export function DocumentTypeSelector({
         </CardTitle>
       </CardHeader>
       <CardContent className="p-4 sm:p-5 pt-0 space-y-2.5">
-        {options.map((option) => {
-          const isSelected = selectedType === option.id;
-
-          return (
-            <div
-              key={option.id}
-              onClick={() => onSelect(option.id)}
-              className={`relative flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${
-                isSelected
-                  ? "bg-[#FFF7ED] dark:bg-orange-950/20 border-[#F54A00] ring-1 ring-[#F54A00]/30 shadow-sm"
-                  : "bg-card border-border/60 hover:border-border hover:bg-muted/30"
-              }`}
+        {typesQuery.isLoading ? (
+          [1, 2, 3, 4].map((item) => (
+            <Skeleton key={item} className="h-16 w-full rounded-xl" />
+          ))
+        ) : typesQuery.isError ? (
+          <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[11px] text-rose-700">
+            <p className="font-medium">Gagal memuat jenis dokumen.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => typesQuery.refetch()}
+              className="h-7 text-[11px] gap-1.5"
             >
-              {/* Radio Circle */}
+              {typesQuery.isFetching ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <RefreshCw className="w-3 h-3" />
+              )}
+              Coba lagi
+            </Button>
+          </div>
+        ) : options.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-4 text-center text-[11px] text-muted-foreground">
+            Belum ada jenis dokumen yang tersedia. Hubungi manager untuk mengisi
+            master data jenis dokumen.
+          </p>
+        ) : (
+          options.map((option) => {
+            const isSelected = selectedType === option.code;
+
+            return (
               <div
-                className={`w-4 h-4 rounded-full border flex items-center justify-center mt-0.5 shrink-0 transition-colors ${
+                key={option.id}
+                onClick={() => onSelect(option.code)}
+                className={`relative flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${
                   isSelected
-                    ? "border-[#F54A00] bg-[#F54A00]"
-                    : "border-muted-foreground/40 bg-background"
+                    ? "bg-[#FFF7ED] dark:bg-orange-950/20 border-[#F54A00] ring-1 ring-[#F54A00]/30 shadow-sm"
+                    : "bg-card border-border/60 hover:border-border hover:bg-muted/30"
                 }`}
               >
-                {isSelected && (
-                  <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                )}
-              </div>
+                {/* Radio Circle */}
+                <div
+                  className={`w-4 h-4 rounded-full border flex items-center justify-center mt-0.5 shrink-0 transition-colors ${
+                    isSelected
+                      ? "border-[#F54A00] bg-[#F54A00]"
+                      : "border-muted-foreground/40 bg-background"
+                  }`}
+                >
+                  {isSelected && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                  )}
+                </div>
 
-              {/* Label & Description */}
-              <div className="space-y-0.5">
-                <h4 className="text-xs sm:text-sm font-semibold text-foreground">
-                  {option.title}
-                </h4>
-                <p className="text-[11px] text-muted-foreground leading-tight">
-                  {option.description}
-                </p>
+                {/* Label & Description */}
+                <div className="space-y-0.5">
+                  <h4 className="text-xs sm:text-sm font-semibold text-foreground">
+                    {option.name}
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground leading-tight">
+                    {option.requires_verification
+                      ? "Perlu verifikasi Quality Control"
+                      : "Tidak memerlukan verifikasi"}
+                  </p>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </CardContent>
     </Card>
   );

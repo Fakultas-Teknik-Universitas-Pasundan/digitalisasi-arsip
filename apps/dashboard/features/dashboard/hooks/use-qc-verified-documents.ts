@@ -31,11 +31,11 @@ export function useQCVerifiedDocuments({
     (doc) => getNormalizedStatus(doc) === "verified",
   );
 
-  // Apply category filter using normalized getDocCategory helper
+  // Apply category filter by matching the raw API document_type / category code
   const filteredDocs = allVerifiedDocs.filter((doc) => {
     if (categoryFilter === "all") return true;
-    const cat = getDocCategory(doc);
-    return cat.toLowerCase().includes(categoryFilter.toLowerCase());
+    const code = (doc.document_type || doc.category || "").toLowerCase();
+    return code === categoryFilter.toLowerCase();
   });
 
   // Calculate breakdown counts

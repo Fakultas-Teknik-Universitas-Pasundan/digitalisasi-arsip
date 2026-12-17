@@ -102,7 +102,6 @@ export function ManagerDashboardView() {
     secondaryMetrics,
     yearlyStats,
     documentTypes,
-    qcStaffData,
     notificationsData,
   } = useDashboardData(dates.startDate, dates.endDate);
 
@@ -136,7 +135,7 @@ export function ManagerDashboardView() {
       </div>
 
       {/* 6. QC Staff Performance Section & Detail Table */}
-      <QCPerformanceSection isLoading={isLoading} data={qcStaffData} />
+      <QCPerformanceSection isLoading={isLoading} />
 
       {/* 7. Verification Status & Notifications Grid (2 Columns) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

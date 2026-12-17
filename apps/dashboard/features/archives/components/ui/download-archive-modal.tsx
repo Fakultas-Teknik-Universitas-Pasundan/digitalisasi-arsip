@@ -37,9 +37,30 @@ import {
 } from "@tanstack/react-table";
 import { isAxiosError } from "axios";
 import { Download, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
-export const DownloadArchiveModal = ({ id }: { id: number | number[] }) => {
+interface DownloadArchiveModalProps {
+  id: number | number[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  showTrigger?: boolean;
+}
+
+export const DownloadArchiveModal = ({
+  id,
+  open,
+  onOpenChange,
+  showTrigger = true,
+}: DownloadArchiveModalProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+
+  const isOpen = open ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+
   const { data: multipleQuery } = useQuery({
     queryKey: ["archive-detail-multiple", id],
     queryFn: async () => {
@@ -136,10 +157,10 @@ export const DownloadArchiveModal = ({ id }: { id: number | number[] }) => {
         });
       });
 
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      setOpen(false);
     },
     onError: (error) => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      setOpen(false);
       if (isAxiosError(error)) {
         switch (error.response?.status) {
           case 404:
@@ -181,12 +202,19 @@ export const DownloadArchiveModal = ({ id }: { id: number | number[] }) => {
   });
 
   return (
-    <Dialog>
-      <DialogTrigger>
-        <Button variant="ghost" className="justify-start">
-          <Download /> Unduh
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!isPending) setOpen(next);
+      }}
+    >
+      {showTrigger && (
+        <DialogTrigger>
+          <Button variant="ghost" className="justify-start">
+            <Download /> Unduh
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -290,7 +318,11 @@ export const DownloadArchiveModal = ({ id }: { id: number | number[] }) => {
         </Card>
 
         <DialogFooter>
-          <Button variant="default" onClick={() => mutate()}>
+                    <Button
+            variant="default"
+            onClick={() => mutate()}
+            disabled={isPending}
+          >
             {isPending ? (
               <Loader2 className="animate-spin" />
             ) : Array.isArray(id) ? (
@@ -301,11 +333,8 @@ export const DownloadArchiveModal = ({ id }: { id: number | number[] }) => {
           </Button>
           <Button
             variant="outline"
-            onClick={() =>
-              document.dispatchEvent(
-                new KeyboardEvent("keydown", { key: "Escape" }),
-              )
-            }
+            onClick={() => setOpen(false)}
+            disabled={isPending}
           >
             Batal
           </Button>

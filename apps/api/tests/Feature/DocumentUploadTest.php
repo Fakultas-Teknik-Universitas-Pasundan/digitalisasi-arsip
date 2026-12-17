@@ -25,7 +25,7 @@ class DocumentUploadTest extends TestCase
         parent::setUp();
 
         // Use fake storage for testing
-        Storage::fake();
+        Storage::fake('r2');
 
         // Create test users
         $this->manager = User::factory()->create(['role' => 'manager']);
@@ -39,7 +39,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->uploader);
 
-        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'nilai',
@@ -85,7 +85,7 @@ class DocumentUploadTest extends TestCase
         ]);
 
         // Verify file stored in storage
-        Storage::assertExists($document->file_path);
+        Storage::disk('r2')->assertExists($document->file_path);
 
         // Verify audit log
         $this->assertDatabaseHas('audit_logs', [
@@ -102,7 +102,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->manager);
 
-        $file = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'ijazah',
@@ -119,7 +119,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->sbap);
 
-        $file = UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('transkrip.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'transkrip',
@@ -136,7 +136,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->qc);
 
-        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'nilai',
@@ -155,7 +155,7 @@ class DocumentUploadTest extends TestCase
         $this->actingAs($this->uploader);
 
         // Upload first document
-        $file1 = UploadedFile::fake()->createWithContent('nilai1.pdf', '%PDF-1.4');
+        $file1 = UploadedFile::fake()->createWithContent('nilai1.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
         $this->postJson('/api/documents', [
             'document_type' => 'nilai',
             'file' => $file1,
@@ -166,7 +166,7 @@ class DocumentUploadTest extends TestCase
         ])->assertStatus(201);
 
         // Try to upload duplicate
-        $file2 = UploadedFile::fake()->createWithContent('nilai2.pdf', '%PDF-1.4');
+        $file2 = UploadedFile::fake()->createWithContent('nilai2.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
         $response = $this->postJson('/api/documents', [
             'document_type' => 'nilai',
             'file' => $file2,
@@ -190,7 +190,7 @@ class DocumentUploadTest extends TestCase
         $this->actingAs($this->manager);
 
         // Upload first ijazah
-        $file1 = UploadedFile::fake()->createWithContent('ijazah1.pdf', '%PDF-1.4');
+        $file1 = UploadedFile::fake()->createWithContent('ijazah1.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
         $this->postJson('/api/documents', [
             'document_type' => 'ijazah',
             'file' => $file1,
@@ -200,7 +200,7 @@ class DocumentUploadTest extends TestCase
         ])->assertStatus(201);
 
         // Try to upload duplicate ijazah
-        $file2 = UploadedFile::fake()->createWithContent('ijazah2.pdf', '%PDF-1.4');
+        $file2 = UploadedFile::fake()->createWithContent('ijazah2.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
         $response = $this->postJson('/api/documents', [
             'document_type' => 'ijazah',
             'file' => $file2,
@@ -211,6 +211,71 @@ class DocumentUploadTest extends TestCase
 
         $response->assertStatus(409);
         $this->assertEquals(1, Document::count());
+    }
+
+    public function test_same_file_name_can_be_uploaded_when_other_fields_differ()
+    {
+        $this->actingAs($this->uploader);
+
+        $file1 = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
+        $this->postJson('/api/documents', [
+            'document_type' => 'nilai',
+            'file' => $file1,
+            'prodi' => 'Teknik Informatika',
+            'tahun_ajaran' => '2023/2024',
+            'mata_kuliah' => 'Algoritma',
+            'kelas' => 'A',
+        ])->assertStatus(201);
+
+        // Same file name, different kelas => different duplicate_key
+        $file2 = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
+        $response = $this->postJson('/api/documents', [
+            'document_type' => 'nilai',
+            'file' => $file2,
+            'prodi' => 'Teknik Informatika',
+            'tahun_ajaran' => '2023/2024',
+            'mata_kuliah' => 'Algoritma',
+            'kelas' => 'B',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.file_name', 'nilai.pdf');
+
+        $documents = Document::orderBy('id')->get();
+        $this->assertCount(2, $documents);
+        $this->assertEquals('nilai.pdf', $documents[0]->file_name);
+        $this->assertEquals('nilai.pdf', $documents[1]->file_name);
+        $this->assertNotEquals($documents[0]->duplicate_key, $documents[1]->duplicate_key);
+        $this->assertNotEquals($documents[0]->file_path, $documents[1]->file_path);
+        Storage::disk('r2')->assertExists($documents[0]->file_path);
+        Storage::disk('r2')->assertExists($documents[1]->file_path);
+    }
+
+    public function test_same_file_name_can_be_uploaded_for_different_npm()
+    {
+        $this->actingAs($this->manager);
+
+        $file1 = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
+        $this->postJson('/api/documents', [
+            'document_type' => 'ijazah',
+            'file' => $file1,
+            'prodi' => 'Teknik Informatika',
+            'tahun_lulus' => '2023',
+            'npm' => '11111111',
+        ])->assertStatus(201);
+
+        $file2 = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
+        $response = $this->postJson('/api/documents', [
+            'document_type' => 'ijazah',
+            'file' => $file2,
+            'prodi' => 'Teknik Informatika',
+            'tahun_lulus' => '2023',
+            'npm' => '22222222',
+        ]);
+
+        $response->assertStatus(201);
+
+        $this->assertCount(2, Document::where('file_name', 'ijazah.pdf')->get());
     }
 
     /** @test */
@@ -351,11 +416,30 @@ class DocumentUploadTest extends TestCase
             ->assertJsonValidationErrors(['file']);
     }
 
-    public function test_file_size_must_not_exceed_5mb()
+    public function test_file_size_must_be_at_least_1mb()
     {
         $this->actingAs($this->uploader);
 
-        $file = UploadedFile::fake()->create('large.pdf', 6000, 'application/pdf'); // 6MB
+        $file = UploadedFile::fake()->createWithContent('small.pdf', '%PDF-1.4');
+
+        $response = $this->postJson('/api/documents', [
+            'document_type' => 'nilai',
+            'file' => $file,
+            'prodi' => 'Teknik Informatika',
+            'tahun_ajaran' => '2023/2024',
+            'mata_kuliah' => 'Web',
+            'kelas' => 'A',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['file']);
+    }
+
+    public function test_file_size_must_not_exceed_7mb()
+    {
+        $this->actingAs($this->uploader);
+
+        $file = UploadedFile::fake()->create('large.pdf', 8000, 'application/pdf'); // 8MB
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'nilai',
@@ -374,7 +458,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->uploader);
 
-        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('nilai.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'nilai',
@@ -391,7 +475,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->manager);
 
-        $file = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('ijazah.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $response = $this->postJson('/api/documents', [
             'document_type' => 'ijazah',
@@ -430,7 +514,7 @@ class DocumentUploadTest extends TestCase
     {
         $this->actingAs($this->uploader);
 
-        $file = UploadedFile::fake()->createWithContent('test.pdf', '%PDF-1.4');
+        $file = UploadedFile::fake()->createWithContent('test.pdf', '%PDF-1.4' . str_repeat(' ', 1024 * 1024));
 
         $this->postJson('/api/documents', [
             'document_type' => 'nilai',
@@ -447,7 +531,7 @@ class DocumentUploadTest extends TestCase
         $this->assertStringContainsString('archives/nilai/', $document->file_path);
 
         // Verify file exists in storage
-        Storage::assertExists($document->file_path);
+        Storage::disk('r2')->assertExists($document->file_path);
 
         // Verify file is not in public disk
         $this->assertStringNotContainsString('public/', $document->file_path);

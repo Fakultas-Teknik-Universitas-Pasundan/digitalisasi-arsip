@@ -29,6 +29,59 @@ class NotificationTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_user_can_search_notifications_by_title_and_message(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        Notification::create([
+            'user_id' => $user->id,
+            'title' => 'Backup Gagal',
+            'message' => 'Backup harian gagal diunggah.',
+            'type' => 'danger',
+        ]);
+        Notification::create([
+            'user_id' => $user->id,
+            'title' => 'Backup Harian Terlewat',
+            'message' => 'Tidak ada backup sukses dalam 24 jam.',
+            'type' => 'warning',
+        ]);
+        Notification::create([
+            'user_id' => $user->id,
+            'title' => 'Dokumen Diverifikasi',
+            'message' => 'Dokumen nilai telah diverifikasi.',
+            'type' => 'success',
+        ]);
+        Notification::create([
+            'user_id' => $otherUser->id,
+            'title' => 'Backup Gagal',
+            'message' => 'Milik pengguna lain.',
+            'type' => 'danger',
+        ]);
+
+        $titleSearch = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/notifications?search=gagal');
+
+        $titleSearch->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Backup Gagal')
+            ->assertJsonPath('meta.total', 1);
+
+        $messageSearch = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/notifications?search=terlewat');
+
+        $messageSearch->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.message', 'Tidak ada backup sukses dalam 24 jam.');
+
+        $unreadSearch = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/notifications?search=backup&unread_only=true');
+
+        $unreadSearch->assertStatus(200)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.unread_count', 3);
+    }
+
     public function test_user_can_get_unread_notifications_count(): void
     {
         $user = User::factory()->create();

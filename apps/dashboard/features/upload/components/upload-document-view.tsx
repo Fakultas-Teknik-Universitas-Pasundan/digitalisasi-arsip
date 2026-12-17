@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isAxiosError } from "axios";
 import { http } from "@/shared/lib/http";
+import { authQueries } from "@/features/auth/queries/auth.queries";
 import { Card, CardDescription, CardHeader, CardTitle } from "@repo/ui/card";
 import {
   DocumentTypeSelector,
@@ -15,6 +17,7 @@ import { MetadataForm, MetadataFormState } from "./metadata-form";
 
 export function UploadDocumentView() {
   const router = useRouter();
+  const { data: user } = useQuery(authQueries.userMe());
 
   const [documentType, setDocumentType] = useState<DocumentTypeOption | null>(
     null,
@@ -46,7 +49,7 @@ export function UploadDocumentView() {
 
     if (!documentType || !file) {
       toast.error("Format tidak lengkap", {
-        description: "Pilih jenis dokumen dan unggah file PDF terlebih dahulu.",
+        description: "Pilih jenis dokumen dan unggah file terlebih dahulu.",
       });
       return;
     }
@@ -74,7 +77,7 @@ export function UploadDocumentView() {
         description: "Dokumen sekarang sedang dalam antrean verifikasi QC.",
       });
 
-      router.push("/document-list");
+      router.push(user?.role === "manager" ? "/manage-archive" : "/document-list");
     } catch (err) {
       if (isAxiosError(err)) {
         const message =

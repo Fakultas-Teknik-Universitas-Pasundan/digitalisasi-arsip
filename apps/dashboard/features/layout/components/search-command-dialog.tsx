@@ -27,6 +27,7 @@ import { Badge } from "@repo/ui/badge";
 import { Skeleton } from "@repo/ui/skeleton";
 import { dashboardQueries } from "@/features/dashboard/queries/dashboard.queries";
 import { ViewArchiveModal } from "@/features/archives/components/ui/view-archive-modal";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
 
 interface SearchCommandDialogProps {
   open: boolean;
@@ -47,7 +48,7 @@ interface AdvancedFilters {
 
 const RECENT_SEARCHES_KEY = "digital_archive_recent_searches";
 
-const QUICK_FILTERS = [
+const BASE_QUICK_FILTERS = [
   {
     label: "Menunggu Verifikasi",
     type: "status",
@@ -55,14 +56,6 @@ const QUICK_FILTERS = [
   },
   { label: "Terverifikasi", type: "status", value: "terverifikasi" },
   { label: "Ditolak", type: "status", value: "tidak_terverifikasi" },
-  { label: "Nilai", type: "document_type", value: "nilai" },
-  { label: "Transkrip", type: "document_type", value: "transkrip" },
-  { label: "Ijazah", type: "document_type", value: "ijazah" },
-  {
-    label: "Berita Acara Sidang",
-    type: "document_type",
-    value: "berita_acara_sidang",
-  },
   { label: "Semester Genap", type: "semester", value: "genap" },
   { label: "Semester Ganjil", type: "semester", value: "ganjil" },
 ];
@@ -93,6 +86,8 @@ export function SearchCommandDialog({
   const [filterStatusVerifikasi, setFilterStatusVerifikasi] = useState("");
   const [filterTanggalDari, setFilterTanggalDari] = useState("");
   const [filterTanggalSampai, setFilterTanggalSampai] = useState("");
+
+  const docTypesQuery = useQuery(masterDataQueries.documentTypes());
 
   // Applied filters (used for query)
   const [appliedFilters, setAppliedFilters] = useState<AdvancedFilters>({});
@@ -196,6 +191,14 @@ export function SearchCommandDialog({
   if (appliedFilters.date_from)
     queryParams.date_from = appliedFilters.date_from;
   if (appliedFilters.date_to) queryParams.date_to = appliedFilters.date_to;
+
+  // Dynamic quick filters built from API data
+  const docTypePills = (docTypesQuery.data ?? []).map((type) => ({
+    label: type.name,
+    type: "document_type" as const,
+    value: type.code,
+  }));
+  const allQuickFilters = [...BASE_QUICK_FILTERS, ...docTypePills];
 
   const activeAppliedCount =
     Object.values(appliedFilters).filter(Boolean).length;
@@ -386,7 +389,7 @@ export function SearchCommandDialog({
                   <SlidersHorizontal className="w-3 h-3" />
                   Filter Cepat:
                 </span>
-                {QUICK_FILTERS.map((pill, idx) => {
+                {allQuickFilters.map((pill, idx) => {
                   const isActive =
                     (pill.type === "status" && selectedStatus === pill.value) ||
                     (pill.type === "document_type" &&
@@ -693,16 +696,37 @@ export function SearchCommandDialog({
                     <select
                       value={filterJenisDokumen}
                       onChange={(e) => setFilterJenisDokumen(e.target.value)}
-                      className="w-full h-9 text-xs rounded-lg border border-border/60 bg-background px-3 text-foreground focus:outline-none focus:ring-1 focus:ring-[#F54A00]"
+                      disabled={
+                        docTypesQuery.isLoading ||
+                        docTypesQuery.isError ||
+                        (docTypesQuery.data ?? []).length === 0
+                      }
+                      className="w-full h-9 text-xs rounded-lg border border-border/60 bg-background px-3 text-foreground focus:outline-none focus:ring-1 focus:ring-[#F54A00] disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                      <option value="">Semua Jenis</option>
-                      <option value="nilai">Nilai</option>
-                      <option value="transkrip">Transkrip</option>
-                      <option value="ijazah">Ijazah</option>
-                      <option value="berita_acara_sidang">
-                        Berita Acara Sidang
+                      <option value="">
+                        {docTypesQuery.isLoading
+                          ? "Memuat jenis dokumen..."
+                          : docTypesQuery.isError
+                            ? "Gagal memuat jenis dokumen"
+                            : (docTypesQuery.data ?? []).length === 0
+                              ? "Belum ada jenis dokumen"
+                              : "Semua Jenis"}
                       </option>
+                      {(docTypesQuery.data ?? []).map((type) => (
+                        <option key={type.code} value={type.code}>
+                          {type.name}
+                        </option>
+                      ))}
                     </select>
+                    {docTypesQuery.isError && (
+                      <button
+                        type="button"
+                        onClick={() => docTypesQuery.refetch()}
+                        className="text-[10px] font-medium text-[#F54A00] underline"
+                      >
+                        Coba lagi
+                      </button>
+                    )}
                   </div>
                 </div>
 

@@ -5,6 +5,7 @@ export interface DocumentStats {
   verified_documents: number;
   pending_documents: number;
   rejected_documents: number;
+  avg_verification_time?: string;
 }
 
 export interface DocumentStatisticsResponse {

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { dashboardQueries } from "@/features/dashboard/queries/dashboard.queries";
+import { auditLogQueries } from "../queries/audit-log.queries";
 import {
   Card,
   CardContent,
@@ -12,6 +13,7 @@ import {
 } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
 import { Badge } from "@repo/ui/badge";
+import { Input } from "@repo/ui/input";
 import { Skeleton } from "@repo/ui/skeleton";
 import {
   Table,
@@ -31,32 +33,74 @@ import {
   UserCheck,
   AlertTriangle,
   Info,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
-export const LogActivityContent = () => {
-  const [filterAction, setFilterAction] = useState<string | undefined>(
-    undefined,
-  );
+const ACTION_FILTERS = [
+  { label: "Semua Aksi", value: undefined },
+  { label: "Verifikasi", value: "verify_document" },
+  { label: "Unggah", value: "upload_document" },
+  { label: "Tolak", value: "reject_document" },
+  { label: "Hapus", value: "delete_document" },
+] as const;
+
+const PER_PAGE = 20;
+
+interface LogActivityContentProps {
+  filterAction?: string;
+  onFilterActionChange: (value: string | undefined) => void;
+}
+
+export const LogActivityContent = ({
+  filterAction,
+  onFilterActionChange,
+}: LogActivityContentProps) => {
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const auditLogQuery = useQuery(dashboardQueries.auditLogStats());
   const docStatsQuery = useQuery(dashboardQueries.documentStats());
+  const listQuery = useQuery({
+    ...auditLogQueries.list({
+      action: filterAction,
+      search: search || undefined,
+      page,
+      per_page: PER_PAGE,
+    }),
+    placeholderData: keepPreviousData,
+  });
 
   const isLoading = auditLogQuery.isLoading || docStatsQuery.isLoading;
 
   const auditData = auditLogQuery.data?.data;
   const docStats = docStatsQuery.data?.data;
 
-  const recentActivities = auditData?.recent_activities || [];
+  const logs = listQuery.data?.data ?? [];
+  const meta = listQuery.data?.meta;
+  const isListLoading = listQuery.isLoading;
 
-  const filteredActivities = filterAction
-    ? recentActivities.filter((item) => {
-        const actionStr =
-          typeof item.action === "string"
-            ? item.action
-            : item.action?.name || "";
-        return actionStr.toLowerCase().includes(filterAction.toLowerCase());
-      })
-    : recentActivities;
+  const applyFilter = (value: string | undefined) => {
+    onFilterActionChange(value);
+    setPage(1);
+  };
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSearch(searchInput.trim());
+    setPage(1);
+  };
+
+  const resetFilter = () => {
+    onFilterActionChange(undefined);
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  };
+
+  const hasFilter = Boolean(filterAction || search);
 
   return (
     <div className="space-y-6">
@@ -68,75 +112,47 @@ export const LogActivityContent = () => {
               <SlidersHorizontal className="w-3.5 h-3.5" />
               Filter Aksi:
             </span>
-            <Button
-              variant={filterAction === undefined ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterAction(undefined)}
-              className={
-                filterAction === undefined
-                  ? "h-8 text-xs bg-[#F54A00] text-white"
-                  : "h-8 text-xs"
-              }
-            >
-              Semua Aksi
-            </Button>
-            <Button
-              variant={filterAction === "verify" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setFilterAction("verify")}
-              className={
-                filterAction === "verify"
-                  ? "h-8 text-xs bg-[#F54A00] text-white"
-                  : "h-8 text-xs"
-              }
-            >
-              Verifikasi
-            </Button>
-            <Button
-              variant={
-                filterAction === "upload" || filterAction === "create"
-                  ? "default"
-                  : "outline"
-              }
-              size="sm"
-              onClick={() => setFilterAction("upload")}
-              className={
-                filterAction === "upload"
-                  ? "h-8 text-xs bg-[#F54A00] text-white"
-                  : "h-8 text-xs"
-              }
-            >
-              Upload / Tambah
-            </Button>
-            <Button
-              variant={
-                filterAction === "reject" || filterAction === "delete"
-                  ? "default"
-                  : "outline"
-              }
-              size="sm"
-              onClick={() => setFilterAction("reject")}
-              className={
-                filterAction === "reject"
-                  ? "h-8 text-xs bg-[#F54A00] text-white"
-                  : "h-8 text-xs"
-              }
-            >
-              Ditolak / Hapus
-            </Button>
+            {ACTION_FILTERS.map((filter) => (
+              <Button
+                key={filter.label}
+                variant={filterAction === filter.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => applyFilter(filter.value)}
+                className={
+                  filterAction === filter.value
+                    ? "h-8 text-xs bg-[#F54A00] text-white"
+                    : "h-8 text-xs"
+                }
+              >
+                {filter.label}
+              </Button>
+            ))}
           </div>
 
-          {filterAction && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setFilterAction(undefined)}
-              className="h-8 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1" />
-              Reset Filter
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            <form onSubmit={submitSearch} className="flex items-center gap-2">
+              <Input
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Cari deskripsi aktivitas..."
+                className="h-8 w-56 text-xs"
+              />
+              <Button type="submit" variant="outline" size="sm" className="h-8">
+                <Search className="w-3.5 h-3.5" />
+              </Button>
+            </form>
+            {hasFilter && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={resetFilter}
+                className="h-8 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw className="w-3.5 h-3.5 mr-1" />
+                Reset
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -155,7 +171,7 @@ export const LogActivityContent = () => {
                   Total Aktivitas Hari Ini
                 </p>
                 <p className="text-2xl font-bold tracking-tight text-foreground mt-1">
-                  {auditData?.today_total ?? recentActivities.length}
+                  {auditData?.today_total ?? 0}
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-orange-500/10 text-orange-600 dark:bg-orange-950 dark:text-orange-400">
@@ -242,7 +258,8 @@ export const LogActivityContent = () => {
             Audit Trail &amp; Log Aktivitas Sistem
           </CardTitle>
           <CardDescription className="text-xs text-muted-foreground">
-            Daftar seluruh aktivitas pengguna terbaru yang tercatat oleh sistem
+            Daftar seluruh aktivitas pengguna yang tercatat oleh sistem
+            {meta ? ` (total ${meta.total} log)` : ""}
           </CardDescription>
         </CardHeader>
 
@@ -257,7 +274,7 @@ export const LogActivityContent = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
+              {isListLoading ? (
                 [1, 2, 3, 4, 5].map((i) => (
                   <TableRow key={i}>
                     <TableCell>
@@ -274,45 +291,25 @@ export const LogActivityContent = () => {
                     </TableCell>
                   </TableRow>
                 ))
-              ) : filteredActivities.length > 0 ? (
-                filteredActivities.map((log, idx) => {
-                  const actionStr =
-                    typeof log.action === "string"
-                      ? log.action
-                      : typeof log.action === "object" && log.action?.name
-                        ? String(log.action.name)
-                        : "Aktivitas";
+              ) : logs.length > 0 ? (
+                logs.map((log) => {
+                  const color = log.action?.color ?? "secondary";
+                  const isDestructive = color === "danger";
+                  const isSuccess = color === "success";
 
-                  const isDestructive =
-                    actionStr.includes("reject") ||
-                    actionStr.includes("delete") ||
-                    actionStr.includes("destroy");
-                  const isSuccess =
-                    actionStr.includes("verify") ||
-                    actionStr.includes("create") ||
-                    actionStr.includes("store");
-
-                  let timeStr = "-";
-                  if (log.date?.time) {
-                    timeStr = `${log.date.time} WIB`;
-                  } else if (log.created_at) {
-                    try {
-                      timeStr = new Date(log.created_at).toLocaleString(
-                        "id-ID",
-                        {
+                  const timeStr = log.date?.time
+                    ? `${log.date.time} WIB`
+                    : log.date?.timestamp
+                      ? new Date(log.date.timestamp).toLocaleString("id-ID", {
                           hour: "2-digit",
                           minute: "2-digit",
                           day: "numeric",
                           month: "short",
-                        },
-                      );
-                    } catch {
-                      timeStr = "-";
-                    }
-                  }
+                        })
+                      : "-";
 
                   return (
-                    <TableRow key={log.id || idx} className="hover:bg-muted/40">
+                    <TableRow key={log.id} className="hover:bg-muted/40">
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <UserCheck className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -320,9 +317,9 @@ export const LogActivityContent = () => {
                             <p className="text-xs font-semibold text-foreground">
                               {log.user?.name || "Sistem"}
                             </p>
-                            {log.user?.email && (
+                            {log.user?.role && (
                               <p className="text-[10px] text-muted-foreground">
-                                {log.user.email}
+                                {log.user.role}
                               </p>
                             )}
                           </div>
@@ -346,14 +343,24 @@ export const LogActivityContent = () => {
                           ) : (
                             <Info className="w-3 h-3 mr-1" />
                           )}
-                          {actionStr.toUpperCase()}
+                          {(log.action?.label ?? "-").toUpperCase()}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs text-foreground leading-relaxed">
-                        {log.description || "Aktivitas sistem tercatat."}
+                        <p>{log.description || "Aktivitas sistem tercatat."}</p>
+                        {log.document?.id_formatted &&
+                          log.document.id_formatted !== "-" && (
+                            <p className="text-[10px] text-muted-foreground mt-0.5">
+                              {log.document.id_formatted} ·{" "}
+                              {log.document.name}
+                            </p>
+                          )}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground text-right whitespace-nowrap">
-                        {timeStr}
+                        <p>{timeStr}</p>
+                        {log.date?.formatted && (
+                          <p className="text-[10px]">{log.date.formatted}</p>
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -370,6 +377,47 @@ export const LogActivityContent = () => {
               )}
             </TableBody>
           </Table>
+
+          {meta && meta.last_page > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+              <p className="text-xs text-muted-foreground">
+                Halaman {meta.current_page} dari {meta.last_page} ({meta.total}{" "}
+                log)
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1"
+                  disabled={meta.current_page <= 1 || listQuery.isFetching}
+                  onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  Sebelumnya
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs gap-1"
+                  disabled={
+                    meta.current_page >= meta.last_page || listQuery.isFetching
+                  }
+                  onClick={() =>
+                    setPage((prev) => Math.min(prev + 1, meta.last_page))
+                  }
+                >
+                  Berikutnya
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {listQuery.isError && (
+            <p className="text-xs text-rose-600 pt-3">
+              Gagal memuat log aktivitas. Coba muat ulang halaman.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

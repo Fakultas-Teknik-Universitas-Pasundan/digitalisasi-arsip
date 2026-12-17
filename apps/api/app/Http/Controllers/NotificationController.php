@@ -23,13 +23,14 @@ class NotificationController extends Controller
     #[OA\Get(
         path: '/api/notifications',
         summary: 'Daftar notifikasi pengguna yang sedang login (UC-13)',
-        description: 'Mengambil daftar notifikasi milik pengguna yang terautentikasi dengan paginasi dan filter unread.',
+        description: 'Mengambil daftar notifikasi milik pengguna yang terautentikasi dengan paginasi, filter unread, dan pencarian judul/pesan.',
         security: [['cookieAuth' => []]],
         tags: ['Notifications'],
         parameters: [
             new OA\Parameter(name: 'unread_only', in: 'query', description: 'Filter hanya notifikasi yang belum dibaca (true/false)', required: false, schema: new OA\Schema(type: 'boolean', example: false)),
             new OA\Parameter(name: 'per_page', in: 'query', description: 'Jumlah item per halaman (default 15)', required: false, schema: new OA\Schema(type: 'integer', example: 15)),
             new OA\Parameter(name: 'page', in: 'query', description: 'Nomor halaman', required: false, schema: new OA\Schema(type: 'integer', example: 1)),
+            new OA\Parameter(name: 'search', in: 'query', description: 'Cari pada judul atau pesan notifikasi', required: false, schema: new OA\Schema(type: 'string', example: 'backup')),
         ],
         responses: [
             new OA\Response(response: 200, description: 'Daftar notifikasi berhasil diambil', content: new OA\JsonContent(ref: '#/components/schemas/NotificationListResponse')),
@@ -40,11 +41,13 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $perPage = min((int) $request->input('per_page', 15), 100);
+        $search = trim((string) $request->input('search', ''));
 
         $notifications = $this->notificationService->getUserNotifications(
             $user->id,
             $request->boolean('unread_only'),
-            $perPage
+            $perPage,
+            $search !== '' ? $search : null
         );
 
         return response()->json([

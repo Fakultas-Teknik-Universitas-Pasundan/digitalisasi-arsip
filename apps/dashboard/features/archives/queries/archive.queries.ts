@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import { archiveService } from "../services/archive.service";
-import type { ArchiveListParams } from "../types/archive.types";
+import type {
+  ArchiveListParams,
+  TrashedListParams,
+} from "../types/archive.types";
 
 export const archiveQueries = {
   all: ["archive"] as const,
@@ -11,6 +14,14 @@ export const archiveQueries = {
       queryFn: () => archiveService.getArchiveList(params),
       placeholderData: (prev) => prev,
       staleTime: 1000 * 60 * 2,
+    }),
+
+  trashed: (params: TrashedListParams = {}) =>
+    queryOptions({
+      queryKey: [...archiveQueries.all, "trashed", params],
+      queryFn: () => archiveService.getTrashedDocuments(params),
+      placeholderData: (prev) => prev,
+      staleTime: 1000 * 30,
     }),
 
   filterOptions: (totalHint?: number) =>

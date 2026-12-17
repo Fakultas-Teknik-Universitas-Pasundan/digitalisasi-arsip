@@ -20,6 +20,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class DocumentService
 {
+    private const DISK = 'r2';
     /**
      * Upload a new document with duplicate check.
      *
@@ -66,9 +67,9 @@ class DocumentService
         } catch (\Illuminate\Database\QueryException $e) {
             DB::rollBack();
 
-            // Delete file if database transaction fails
+            // Delete file from R2 if database transaction fails
             if (isset($filePath)) {
-                Storage::delete($filePath);
+                Storage::disk(self::DISK)->delete($filePath);
             }
 
             // Check if it's a duplicate key violation (MySQL error code 23000)
@@ -82,9 +83,9 @@ class DocumentService
         } catch (\Exception $e) {
             DB::rollBack();
 
-            // Delete file if database transaction fails
+            // Delete file from R2 if database transaction fails
             if (isset($filePath)) {
-                Storage::delete($filePath);
+                Storage::disk(self::DISK)->delete($filePath);
             }
 
             throw $e;
@@ -115,7 +116,7 @@ class DocumentService
      */
     protected function storeFile(UploadedFile $file, string $documentType): string
     {
-        // Store in archives/{document_type}/YYYY/MM/ directory structure
+        // Store in archives/{document_type}/YYYY/MM/ directory structure on R2
         $directory = sprintf(
             'archives/%s/%s/%s',
             $documentType,
@@ -123,8 +124,8 @@ class DocumentService
             now()->format('m')
         );
 
-        // Use Storage::putFile to auto-generate unique filename
-        return Storage::putFile($directory, $file);
+        // Use Storage::disk('r2')->putFile to auto-generate unique filename on R2
+        return Storage::disk(self::DISK)->putFile($directory, $file);
     }
 
     /**
@@ -215,8 +216,8 @@ class DocumentService
             $deleted = $document->forceDelete();
 
             if ($deleted) {
-                // Delete physical file from storage
-                Storage::delete($filePath);
+                // Delete physical file from R2
+                Storage::disk(self::DISK)->delete($filePath);
 
                 // Log permanent deletion
                 AuditLog::log(
@@ -555,12 +556,66 @@ class DocumentService
             'berita_acara_sidang' => (int) ($byTypeCounts['berita_acara_sidang'] ?? 0),
         ];
 
+        $yearlyStats = Document::query()
+            ->get(['document_type', 'tahun_lulus', 'created_at'])
+            ->groupBy(function (Document $document) {
+                $year = $document->tahun_lulus ?: $document->created_at?->format('Y');
+
+                return $year ?: '-';
+            })
+            ->map(function ($documents, $year) {
+                $counts = $documents->countBy(function (Document $document) {
+                    $type = $document->document_type;
+
+                    return $type instanceof \BackedEnum ? $type->value : (string) $type;
+                });
+
+                return [
+                    'year' => (string) $year,
+                    'nilai' => (int) ($counts['nilai'] ?? 0),
+                    'transkrip' => (int) ($counts['transkrip'] ?? 0),
+                    'ijazah' => (int) ($counts['ijazah'] ?? 0),
+                    'bas' => (int) ($counts['berita_acara_sidang'] ?? 0),
+                    'total' => $documents->count(),
+                ];
+            })
+            ->sortBy('year')
+            ->values()
+            ->all();
+
+        $verifiedDurations = Document::where('status', DocumentStatus::VERIFIED)
+            ->whereNotNull('verified_at')
+            ->get(['created_at', 'verified_at']);
+
+        $avgVerificationTime = '-';
+
+        if ($verifiedDurations->isNotEmpty()) {
+            $totalMinutes = $verifiedDurations->reduce(function ($carry, Document $document) {
+                return $carry + ($document->created_at && $document->verified_at
+                    ? $document->created_at->diffInMinutes($document->verified_at)
+                    : 0);
+            }, 0);
+
+            $avgMinutes = (int) round($totalMinutes / $verifiedDurations->count());
+
+            if ($avgMinutes < 60) {
+                $avgVerificationTime = $avgMinutes.' Menit';
+            } else {
+                $avgHours = round($avgMinutes / 60, 1);
+                $avgVerificationTime = $avgHours >= 24
+                    ? round($avgHours / 24, 1).' Hari'
+                    : $avgHours.' Jam';
+            }
+        }
+
         return [
             'total_documents' => $total,
             'verified_documents' => $verified,
             'pending_documents' => $pending,
             'rejected_documents' => $rejected,
             'by_document_type' => $byDocumentType,
+            'yearly_stats' => $yearlyStats,
+            'avg_verification_time' => $avgVerificationTime,
         ];
     }
 

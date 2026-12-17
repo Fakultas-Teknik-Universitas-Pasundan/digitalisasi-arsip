@@ -12,15 +12,25 @@ class NotificationService
      * @param int $userId
      * @param bool $unreadOnly
      * @param int $perPage
+     * @param string|null $search Cocokkan pada judul atau pesan
      * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
      */
-    public function getUserNotifications(int $userId, bool $unreadOnly = false, int $perPage = 15)
+    public function getUserNotifications(int $userId, bool $unreadOnly = false, int $perPage = 15, ?string $search = null)
     {
         $query = Notification::where('user_id', $userId)
             ->orderBy('created_at', 'desc');
 
         if ($unreadOnly) {
             $query->whereNull('read_at');
+        }
+
+        if ($search !== null && trim($search) !== '') {
+            $term = '%'.trim($search).'%';
+
+            $query->where(function ($query) use ($term) {
+                $query->where('title', 'like', $term)
+                    ->orWhere('message', 'like', $term);
+            });
         }
 
         return $query->paginate($perPage);

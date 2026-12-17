@@ -103,7 +103,6 @@ export const DeleteUserModal = ({ id }: { id: number | number[] }) => {
             description: "Pengguna telah dihapus dari sistem.",
           });
         },
-        /* TODO: handle error */
         onError: (err) => {
           document.dispatchEvent(
             new KeyboardEvent("keydown", { key: "Escape" }),

@@ -175,7 +175,7 @@ class DocumentController extends Controller
         path: '/api/documents/{id}',
         operationId: 'updateDocument',
         summary: 'Update Document (UC-06)',
-        description: "Update metadata dokumen (hanya untuk dokumen dengan status `tidak terverifikasi`).\n\nSetelah update, status akan direset ke `menunggu verifikasi`.\nFile dan document_type tidak dapat diubah.",
+        description: "Update metadata dokumen.\n\n**Akses:**\n- **Manager**: semua dokumen, status apa pun.\n- **Uploader**: hanya dokumen miliknya yang berstatus `tidak terverifikasi`; status lain → 422, dokumen user lain → 403.\n- **QC & SBAP**: 403.\n\n**Field yang dapat diubah:**\n- Semua jenis: `prodi`.\n- `nilai`: `tahun_ajaran`, `mata_kuliah`, `kelas`.\n- `ijazah` / `transkrip` / `berita_acara_sidang`: `npm`, `tahun_lulus`.\n\n`file` dan `document_type` tidak dapat diubah. Setelah update, status direset ke `menunggu verifikasi` dan metadata verifikasi (`verified_by`, `verified_at`, `verification_note`) dikosongkan.",
         security: [['cookieAuth' => []]],
         tags: ['Documents'],
         parameters: [
@@ -187,7 +187,7 @@ class DocumentController extends Controller
             new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.')])),
             new OA\Response(response: 403, description: 'Forbidden', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'This action is unauthorized.')])),
             new OA\Response(response: 404, description: 'Not Found', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'Not Found.')])),
-            new OA\Response(response: 422, description: 'Dokumen yang sudah terverifikasi tidak dapat diperbarui', content: new OA\JsonContent(ref: '#/components/schemas/ValidationError')),
+            new OA\Response(response: 422, description: 'Validasi gagal, metadata duplikat, atau uploader mencoba mengubah dokumen yang tidak berstatus ditolak', content: new OA\JsonContent(ref: '#/components/schemas/ValidationError')),
         ]
     )]
     public function update(

@@ -6,13 +6,12 @@ import {
   InputGroupInput,
 } from "@repo/ui/input-group";
 import { Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { archiveTableColumns } from "./archive-table-columns";
 import { DataTableArchive } from "./data-table-archive";
 import { useArchiveTable } from "../hooks/use-archive-table";
-import {
-  ARCHIVE_DOCUMENT_STATUS,
-  ARCHIVE_DOCUMENT_TYPE,
-} from "@/features/archives/constants/archive-document";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
+import { ARCHIVE_STATUS_FILTER_OPTIONS } from "@/features/archives/constants/archive-document";
 
 export function ArchiveDataContent() {
   const {
@@ -22,12 +21,19 @@ export function ArchiveDataContent() {
     setColumnFilters,
     globalFilter,
     setGlobalFilter,
+    sorting,
+    setSorting,
     data,
     isPending,
     isFetching,
     isError,
     filterOptionsData,
   } = useArchiveTable();
+
+  const docTypesQuery = useQuery(masterDataQueries.documentTypes());
+  const docTypes = docTypesQuery.data ?? [];
+  const prodisQuery = useQuery(masterDataQueries.prodis());
+  const prodis = prodisQuery.data ?? [];
 
   return (
     <>
@@ -60,13 +66,18 @@ export function ArchiveDataContent() {
         setColumnFilters={setColumnFilters}
         globalFilter={globalFilter}
         setGlobalFilter={setGlobalFilter}
+        sorting={sorting}
+        setSorting={setSorting}
         filterOptions={{
-          document_type: Object.entries(ARCHIVE_DOCUMENT_TYPE).map(
-            ([value, label]) => ({ value, label }),
-          ),
-          status: Object.entries(ARCHIVE_DOCUMENT_STATUS).map(
-            ([value, label]) => ({ value, label }),
-          ),
+          document_type: docTypes.map((type) => ({
+            value: type.code,
+            label: type.name,
+          })),
+          prodi: prodis.map((prodi) => ({
+            value: prodi.name,
+            label: prodi.name,
+          })),
+          status: [...ARCHIVE_STATUS_FILTER_OPTIONS],
           mata_kuliah: filterOptionsData
             ? Array.from(
                 new Set(filterOptionsData.map((item) => item.mata_kuliah)),

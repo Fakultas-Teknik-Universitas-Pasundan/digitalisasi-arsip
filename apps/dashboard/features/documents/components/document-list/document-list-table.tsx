@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/table";
-import { Download, Eye, FileText } from "lucide-react";
+import { Download, Eye, FileText, Pencil } from "lucide-react";
 import {
   resolveDocumentStatus,
   DOCUMENT_STATUS_LABEL,
@@ -22,6 +22,7 @@ interface DocumentListTableProps {
   isLoading: boolean;
   onView: (id: number) => void;
   onDownload: (doc: ArchiveDocument) => void;
+  onEdit: (doc: ArchiveDocument) => void;
 }
 
 export function DocumentListTable({
@@ -29,6 +30,7 @@ export function DocumentListTable({
   isLoading,
   onView,
   onDownload,
+  onEdit,
 }: DocumentListTableProps) {
   if (isLoading) {
     return (
@@ -130,6 +132,17 @@ export function DocumentListTable({
                     >
                       <Eye className="w-4 h-4" />
                     </Button>
+                    {status === "rejected" && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => onEdit(doc)}
+                        title="Ubah Metadata"
+                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"

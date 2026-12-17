@@ -37,7 +37,6 @@ export const AddUserModal = () => {
           );
         },
         onError: (err) => {
-          /* TODO: handle error */
           if (isAxiosError(err)) {
             switch (err.response?.status) {
               case 400:

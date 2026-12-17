@@ -75,7 +75,7 @@ export function SBAPRecentDownloadsCard({
                     </p>
                     <p className="text-[11px] text-muted-foreground">
                       NPM: {item.npm || item.student_number || "-"} •{" "}
-                      {item.prodi || "Teknik Informatika"} •{" "}
+                      {item.prodi || "-"} •{" "}
                       {new Date(item.created_at).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",

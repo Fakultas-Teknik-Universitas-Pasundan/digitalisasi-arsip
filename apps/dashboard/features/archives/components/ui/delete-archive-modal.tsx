@@ -23,10 +23,30 @@ import { http } from "@/shared/lib/http";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Loader2, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
-export const DeleteArchiveModal = ({ id }: { id: number | number[] }) => {
+interface DeleteArchiveModalProps {
+  id: number | number[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  showTrigger?: boolean;
+}
+
+export const DeleteArchiveModal = ({
+  id,
+  open,
+  onOpenChange,
+  showTrigger = true,
+}: DeleteArchiveModalProps) => {
   const queryClient = useQueryClient();
+  const [internalOpen, setInternalOpen] = useState(false);
+
+  const isOpen = open ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    if (open === undefined) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   const { data: multipleQuery } = useQuery({
     queryKey: ["archive-detail-multiple", id],
@@ -71,7 +91,7 @@ export const DeleteArchiveModal = ({ id }: { id: number | number[] }) => {
       }
     },
     onSuccess: async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      setOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["archive-data"] });
 
       const count = Array.isArray(id) ? id.length : 1;
@@ -87,7 +107,7 @@ export const DeleteArchiveModal = ({ id }: { id: number | number[] }) => {
       );
     },
     onError: (err) => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      setOpen(false);
       if (isAxiosError(err)) {
         switch (err.response?.status) {
           case 404:
@@ -129,12 +149,19 @@ export const DeleteArchiveModal = ({ id }: { id: number | number[] }) => {
   });
 
   return (
-    <Dialog>
-      <DialogTrigger>
-        <Button variant="destructive">
-          <Trash2 /> Hapus Arsip
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!isPending) setOpen(next);
+      }}
+    >
+      {showTrigger && (
+        <DialogTrigger>
+          <Button variant="destructive">
+            <Trash2 /> Hapus Arsip
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -273,11 +300,7 @@ export const DeleteArchiveModal = ({ id }: { id: number | number[] }) => {
           </Button>
           <Button
             variant="outline"
-            onClick={() =>
-              document.dispatchEvent(
-                new KeyboardEvent("keydown", { key: "Escape" }),
-              )
-            }
+            onClick={() => setOpen(false)}
             disabled={isPending}
           >
             Batal

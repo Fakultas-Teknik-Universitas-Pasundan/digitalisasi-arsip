@@ -17,6 +17,31 @@ export interface DashboardReportStats {
   rejected_documents: number;
 }
 
+export interface QcPerformanceItem {
+  id: number;
+  staff: string;
+  email: string;
+  role: string;
+  terverifikasi: number;
+  ditolak: number;
+  false_rejections_count: number;
+  avg_time: string;
+  accuracy_rate: string;
+  is_online: boolean;
+  last_seen_at: string | null;
+}
+
+export interface QcPerformanceResponse {
+  status: string;
+  data: QcPerformanceItem[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
+
 export const reportService = {
   async getDashboardStats(params?: { start_date?: string; end_date?: string }) {
     const res = await http.get<{
@@ -24,6 +49,19 @@ export const reportService = {
       data: DashboardReportStats;
       period: { start_date: string; end_date: string };
     }>("/api/reports/dashboard", { params });
+    return res.data;
+  },
+
+  async getQcPerformance(params?: {
+    start_date?: string;
+    end_date?: string;
+    per_page?: number;
+    page?: number;
+  }) {
+    const res = await http.get<QcPerformanceResponse>(
+      "/api/reports/qc-performance",
+      { params },
+    );
     return res.data;
   },
 

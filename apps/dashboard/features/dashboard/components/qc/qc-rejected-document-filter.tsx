@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
-import { Search } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, Search } from "lucide-react";
 import { Card, CardContent } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@repo/ui/tabs";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
 import type { QCFilterCategoryOption } from "./qc-verified-document-filter";
 
 interface QCRejectedDocumentFilterProps {
@@ -22,6 +24,9 @@ export function QCRejectedDocumentFilter({
   onCategoryFilterChange,
   totalCount,
 }: QCRejectedDocumentFilterProps) {
+  const docTypesQuery = useQuery(masterDataQueries.documentTypes());
+  const docTypes = docTypesQuery.data ?? [];
+
   return (
     <Card className="border border-border/60 bg-card shadow-xs">
       <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -42,23 +47,39 @@ export function QCRejectedDocumentFilter({
           onValueChange={(val) => onCategoryFilterChange(val)}
           className="w-full sm:w-auto"
         >
-          <TabsList className="grid grid-cols-5 h-9 text-xs">
+          <TabsList className="flex flex-wrap h-auto min-h-9 text-xs">
             <TabsTrigger value="all" className="text-xs">
               Semua ({totalCount})
             </TabsTrigger>
-            <TabsTrigger value="Nilai" className="text-xs">
-              Nilai
-            </TabsTrigger>
-            <TabsTrigger value="Transkrip" className="text-xs">
-              Transkrip
-            </TabsTrigger>
-            <TabsTrigger value="Ijazah" className="text-xs">
-              Ijazah
-            </TabsTrigger>
-            <TabsTrigger value="Sidang" className="text-xs">
-              Sidang
-            </TabsTrigger>
+            {docTypes.map((type) => (
+              <TabsTrigger
+                key={type.code}
+                value={type.code}
+                className="text-xs"
+              >
+                {type.name}
+              </TabsTrigger>
+            ))}
           </TabsList>
+          {(docTypesQuery.isLoading || docTypesQuery.isError) && (
+            <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground">
+              {docTypesQuery.isLoading && (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Memuat jenis dokumen...</span>
+                </>
+              )}
+              {docTypesQuery.isError && (
+                <button
+                  type="button"
+                  onClick={() => docTypesQuery.refetch()}
+                  className="font-medium text-[#F54A00] underline"
+                >
+                  Gagal memuat jenis dokumen - Coba lagi
+                </button>
+              )}
+            </div>
+          )}
         </Tabs>
       </CardContent>
     </Card>

@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { dashboardQueries } from "../queries/dashboard.queries";
 import type { DocumentItem } from "../types/dashboard.types";
-import { getDocCategory, getNormalizedStatus } from "../utils/document-mappers";
+import { getNormalizedStatus } from "../utils/document-mappers";
 import type { QCFilterCategoryOption } from "../components/qc/qc-verified-document-filter";
 
 interface UseQCRejectedDocumentsOptions {
@@ -31,11 +31,11 @@ export function useQCRejectedDocuments({
     (doc) => getNormalizedStatus(doc) === "rejected",
   );
 
-  // Apply category filter using normalized getDocCategory helper
+  // Apply category filter by matching the raw API document_type / category code
   const filteredDocs = allRejectedDocs.filter((doc) => {
     if (categoryFilter === "all") return true;
-    const cat = getDocCategory(doc);
-    return cat.toLowerCase().includes(categoryFilter.toLowerCase());
+    const code = (doc.document_type || doc.category || "").toLowerCase();
+    return code === categoryFilter.toLowerCase();
   });
 
   // Calculate breakdown counts for rejected statistics

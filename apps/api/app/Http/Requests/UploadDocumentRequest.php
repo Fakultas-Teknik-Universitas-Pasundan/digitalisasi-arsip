@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\DocumentType;
 use App\Enums\Prodi;
+use App\Models\SystemSetting;
 use App\Rules\ValidPdfFile;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,9 +26,24 @@ class UploadDocumentRequest extends FormRequest
      */
     public function rules(): array
     {
+        [$maxMb, $allowedTypes] = $this->uploadSettings();
+
+        $fileRules = [
+            'required',
+            'file',
+            'mimes:'.implode(',', $allowedTypes),
+            'min:1024',
+            'max:'.($maxMb * 1024),
+        ];
+
+        // Aturan tanda tangan PDF hanya berlaku bila PDF satu-satunya format.
+        if ($allowedTypes === ['pdf']) {
+            $fileRules[] = new ValidPdfFile();
+        }
+
         $rules = [
             'document_type' => ['required', Rule::enum(DocumentType::class)],
-            'file' => ['required', 'file', 'mimes:pdf', 'max:5120', new ValidPdfFile()],
+            'file' => $fileRules,
             'prodi' => ['required', Rule::enum(Prodi::class)],
         ];
 
@@ -56,13 +72,16 @@ class UploadDocumentRequest extends FormRequest
      */
     public function messages(): array
     {
+        [$maxMb, $allowedTypes] = $this->uploadSettings();
+
         return [
             'document_type.required' => 'Tipe dokumen wajib diisi.',
             'document_type.Illuminate\Validation\Rules\Enum' => 'Tipe dokumen tidak valid.',
             'file.required' => 'File dokumen wajib diunggah.',
             'file.file' => 'File yang diunggah tidak valid.',
-            'file.mimes' => 'File harus berformat PDF.',
-            'file.max' => 'Ukuran file maksimal 5MB.',
+            'file.mimes' => 'File harus berformat '.strtoupper(implode(', ', $allowedTypes)).'.',
+            'file.min' => 'Ukuran file minimal 1MB.',
+            'file.max' => 'Ukuran file maksimal '.$maxMb.'MB.',
             'prodi.required' => 'Program studi wajib diisi.',
             'tahun_ajaran.required' => 'Tahun ajaran wajib diisi untuk dokumen nilai.',
             'mata_kuliah.required' => 'Mata kuliah wajib diisi untuk dokumen nilai.',
@@ -70,6 +89,43 @@ class UploadDocumentRequest extends FormRequest
             'tahun_lulus.required' => 'Tahun lulus wajib diisi untuk dokumen ijazah/transkrip/berita acara sidang.',
             'npm.required' => 'NPM wajib diisi untuk dokumen ijazah/transkrip/berita acara sidang.',
         ];
+    }
+
+    /**
+     * Batas ukuran dan format file dari pengaturan sistem.
+     *
+     * @var array{0: int, 1: array<int, string>}|null
+     */
+    protected ?array $uploadSettings = null;
+
+    /**
+     * Batas ukuran (MB) dan format file yang diizinkan.
+     * Dibaca sekali per request, dipakai oleh rules() dan messages().
+     *
+     * @return array{0: int, 1: array<int, string>}
+     */
+    protected function uploadSettings(): array
+    {
+        if ($this->uploadSettings !== null) {
+            return $this->uploadSettings;
+        }
+
+        $settings = SystemSetting::query()
+            ->whereIn('key', ['max_upload_size_mb', 'allowed_file_types'])
+            ->pluck('value', 'key');
+
+        $maxMb = (int) ($settings['max_upload_size_mb'] ?? 0);
+
+        if ($maxMb < 1) {
+            $maxMb = 7;
+        }
+
+        $allowedTypes = array_values(array_filter(array_map(
+            fn ($type) => strtolower(trim($type)),
+            explode(',', (string) ($settings['allowed_file_types'] ?? 'pdf'))
+        )));
+
+        return $this->uploadSettings = [$maxMb, $allowedTypes ?: ['pdf']];
     }
 
     /**

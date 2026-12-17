@@ -7,4 +7,14 @@ export const reportQueries = {
       queryKey: ["reports", "dashboard", params],
       queryFn: () => reportService.getDashboardStats(params),
     }),
+  qcPerformance: (params?: {
+    start_date?: string;
+    end_date?: string;
+    per_page?: number;
+    page?: number;
+  }) =>
+    queryOptions({
+      queryKey: ["reports", "qc-performance", params],
+      queryFn: () => reportService.getQcPerformance(params),
+    }),
 };

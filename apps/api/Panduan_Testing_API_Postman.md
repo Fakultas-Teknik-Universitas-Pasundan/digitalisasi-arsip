@@ -1,122 +1,46 @@
 # 📋 Panduan Testing API dengan Postman
 
-## ✅ Status: UPDATED v4.0 (Master Backend Revision API)
+## ✅ Status: UPDATED v5.0 (November 2026)
 
-| UC           | Fitur                              | Tests | Status      |
-| ------------ | ---------------------------------- | ----- | ----------- |
-| UC-01        | User Management                    | 16/16 | ✅ UPDATED  |
-| UC-02        | View Documents                     | 2/2   | ✅ PASSED   |
-| UC-03        | Audit Log                          | 5/5   | ✅ PASSED   |
-| UC-04        | Document Upload                    | 7/7   | ✅ PASSED   |
-| UC-05        | View Status                        | 1/1   | ✅ PASSED   |
-| UC-06        | Document Update                    | 3/3   | ✅ PASSED   |
-| UC-07        | Document Delete, Trash & Restore   | 9/9   | ✅ ENHANCED |
-| UC-08        | Document Verification              | 16/16 | ✅ PASSED   |
-| UC-09        | Search Documents                   | 4/4   | ✅ PASSED   |
-| UC-10        | Document Download & Bulk ZIP       | 7/7   | ✅ PASSED   |
-| UC-11        | Dashboard & Export                 | 5/5   | ✅ PASSED   |
-| UC-12        | Unique Validation                  | 3/3   | ✅ PASSED   |
-| UC-13        | **System Notifications**           | 5/5   | ✅ NEW v4.0!|
-| UC-14        | **System Settings**                | 3/3   | ✅ NEW v4.0!|
-| UC-15        | **Master Data (Prodi & Tipe)**     | 3/3   | ✅ NEW v4.0!|
-| UC-16        | **QC Performance & Activity**      | 2/2   | ✅ NEW v4.0!|
-| **Security** | Rate Limit, Account Lockout, Audit | 8/8   | ✅ ENHANCED |
+| UC           | Fitur                                      | Tests | Status        |
+| ------------ | ------------------------------------------ | ----- | ------------- |
+| UC-01        | User Management                            | 16/16 | ✅ PASSED     |
+| UC-02        | View Documents                             | 3/3   | ✅ PASSED     |
+| UC-03        | Audit Log & Activity Monitoring            | 5/5   | ✅ PASSED     |
+| UC-04        | Document Upload                            | 7/7   | ✅ PASSED     |
+| UC-05        | View Status & Filter                       | 1/1   | ✅ PASSED     |
+| UC-06        | Document Update                            | 3/3   | ✅ PASSED     |
+| UC-07        | Document Delete, Trash & Restore           | 6/6   | ✅ PASSED     |
+| UC-08        | Document Verification                      | 5/5   | ✅ PASSED     |
+| UC-09        | Search & Filter Documents                  | 4/4   | ✅ PASSED     |
+| UC-10        | Document Download & Bulk ZIP               | 5/5   | ✅ PASSED     |
+| UC-11        | Reports & Export                           | 3/3   | ✅ PASSED     |
+| UC-12        | Unique Validation                          | 2/2   | ✅ PASSED     |
+| UC-13        | System Notifications                       | 5/5   | ✅ PASSED     |
+| UC-14        | System Settings                            | 2/2   | ✅ PASSED     |
+| UC-15        | Master Data (Prodi & Tipe)                 | 3/3   | ✅ PASSED     |
+| UC-16        | QC Performance & Activity                  | 1/1   | ✅ PASSED     |
+| **Security** | Rate Limit, Account Lockout, Audit         | 8/8   | ✅ PASSED     |
 
-**Total Tests:** 126 Passed (438 Assertions) | **Security Level:** Production-Ready 🔒
-**API Version:** v4.0 - Master Backend Revision API
-**Authentication:** Sanctum **Session-Cookie** (SPA) — cookie session + CSRF (`X-XSRF-TOKEN`)
+**Total Tests:** 79 Test Cases (350+ Assertions) | **Security Level:** Production-Ready 🔒
+**API Version:** v5.0  
+**Authentication:** Sanctum **Session-Cookie** (SPA) — cookie session + CSRF (`X-XSRF-TOKEN`)  
+**Storage:** Cloudflare R2 (`Storage::disk('r2')`)
 
 ---
 
-## 🆕 What's New in v2.2
+## 🗂️ Ringkasan Fitur
 
-### 🔐 Enhanced Security Features
-
-- ✅ **Dual-Layer Rate Limiting:**
-    - IP-based: 75 login attempts/minute per IP
-    - Account-based: 5 failed attempts → temporary lockout
-- ✅ **Account Lockout Protection:**
-    - Manager: 5 fails → locked for 5 minutes
-    - Other roles: 5 fails → locked for 1 minute
-    - Auto-unlock after lockout period
-- ✅ **Comprehensive Audit Logging:**
-    - `login` - Track all login events (success, failed, lockout)
-- ✅ **Configurable via .env:**
-    - Rate limits can be adjusted per environment
-    - See `config/login-security.php`
-
-### ⚡ Performance Optimizations
-
-- ✅ Database index optimization (98% faster queries)
-- ✅ Efficient login attempt tracking
-- ✅ Automatic cleanup of old records
-
-## 🆕 What's New in v2.4 (Latest)
-
-### 📖 Swagger Documentation
-
-- ✅ **Interactive API Docs**: Akses di `/api/documentation` (Swagger UI)
-- ✅ **L5-Swagger Integration**: Dokumentasi langsung di kode PHP
-- ✅ **Auto-generate**: Docs otomatis ter-update saat development
-
-### 📊 Report Generation
-
-- ✅ **Generate Report**: `POST /api/reports/generate` (PDF, XLSX, CSV)
-- ✅ **Dashboard Stats**: `GET /api/reports/dashboard`
-
-### 📦 Bulk Operations
-
-- ✅ **Delete Multiple Users**: `POST /api/users/delete-multiple`
-- ✅ **Delete Multiple Documents**: `POST /api/documents/delete-multiple`
-- ✅ **Download Multiple (ZIP)**: `POST /api/documents/download-multiple`
-
-### 📈 Statistics Endpoints
-
-- ✅ **User Statistics**: `GET /api/users/statistics`
-- ✅ **Document Statistics**: `GET /api/documents/statistics`
-
-### 👁️ Document View
-
-- ✅ **View Inline (PDF)**: `GET /api/documents/{id}/view`
-
-## 🆕 What's New in v2.3
-
-### 📈 Dashboard & Reporting
-
-- ✅ **Statistics Endpoint**: `/api/audit-logs/statistics`
-- ✅ **CSV Export**: `/api/audit-logs/export`
-
-### 🛡️ Data Integrity
-
-- ✅ **Unique NIP**: Integrity check on database level
-- ✅ **Email Check**: Public endpoint for validation
-- ✅ **Duplicate Document**: Intelligent content-based de-duplication
-
-## 🆕 What's New in v2.1
-
-### 🆕 Enum Implementation
-
-- ✅ DocumentType: nilai, ijazah, transkrip, **berita_acara_sidang** (NEW!)
-- ✅ Prodi: Informatika, Pangan, Industri, Mesin, Lingkungan, Perencanaan Wilayah Kota
-- ✅ DocumentStatus: `menunggu verifikasi`, `terverifikasi`, `tidak terverifikasi` (ber-spasi, BUKAN underscore)
-
-## 🆕 What's New in v3.0
-
-### 🔐 Sanctum Session-Cookie Auth (Stateful SPA)
-
-- ✅ Autentikasi **stateful** via cookie session Laravel Sanctum (`laravel_session`)
-- ✅ Proteksi CSRF: `GET /sanctum/csrf-cookie` lalu kirim `X-XSRF-TOKEN`
-- ✅ Tidak ada token di response login — kredensial = cookie session
-- ✅ Cross-domain aman berkat SameSite cookie + CSRF
-- ✅ Logout: `POST /api/auth/logout` membatalkan sesi & regenerate CSRF token
-
-## 🆕 What's New in v2.0
-
-### 📦 Optimized Responses (~40% smaller)
-
-- ✅ Document responses: `uploaded_by_name` & `verified_by_name` (simple strings)
-- ✅ Audit log responses: `user_name` (simple string)
-- ❌ Removed nested user objects with redundant data (id, email)
+| Kategori               | Deskripsi                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| **Auth**               | Session-Cookie Sanctum, CSRF protection, rate-limit & account lockout            |
+| **Storage**            | Cloudflare R2 (upload, download, view inline, ZIP, delete)                       |
+| **Documents**          | CRUD, verifikasi, revoke, trash, restore, force-delete, statistics               |
+| **Notifications**      | Per-user notifikasi real-time, unread badge, mark read                           |
+| **System Settings**    | Konfigurasi global (storage limit, dll), Manager only                            |
+| **Master Data**        | Prodi & Document Types (enum-driven)                                             |
+| **Reports**            | PDF/XLSX/CSV, dashboard stats, QC performance                                    |
+| **Audit Logs**         | Semua aktivitas sistem, filter, export CSV, statistik                            |
 
 ---
 
@@ -132,13 +56,8 @@ php artisan serve
 ### 2. Setup Database
 
 ```bash
-php artisan migrate
-php artisan db:seed --class=DocumentSeeder
-```
-
-```bash
 php artisan migrate:fresh
-php artisan db:seed --class=UserSeeder
+php artisan db:seed
 ```
 
 ### 3. Akun Testing
@@ -154,42 +73,41 @@ php artisan db:seed --class=UserSeeder
 
 > **💡 API menggunakan Sanctum Session-Cookie.** Setelah login, cookie `laravel_session` & `XSRF-TOKEN` otomatis tersimpan di Postman (Cookie jar). Untuk request state-changing (POST/PUT/PATCH/DELETE) wajib sertakan header `X-XSRF-TOKEN` dari cookie `XSRF-TOKEN`.
 
-#### Yang Perlu Anda Lakukan:
+#### A. Buat Environment Variable
 
-**A. Create Environment Variable (Untuk Menyimpan CSRF Token):**
+1. Klik **"Environments"** di sidebar kiri → **"+"** → nama: `Digitalisasi Arsip API`
+2. Tambahkan variable: `xsrf_token` (nilai diisi otomatis via Test script di langkah 0.0)
+3. **Aktifkan environment** dengan dropdown di kanan atas
 
-1. Klik **"Environments"** di sidebar kiri
-2. Klik **"+"** untuk create environment baru
-3. Nama: `Digitalisasi Arsip API`
-4. Tambahkan variable:
-    - Variable: `xsrf_token`
-    - Initial value: (diisi otomatis dari cookie `XSRF-TOKEN` setelah langkah 0.0)
-5. Klik **"Save"**
-6. **Aktifkan environment** dengan dropdown di kanan atas
+#### B. Script Otomatis (Di request `GET /sanctum/csrf-cookie`, tab Tests):
 
-**B. Setup Authorization (Global):**
+```javascript
+pm.environment.set("xsrf_token", pm.cookies.get("XSRF-TOKEN"));
+```
 
-1. Di Collection, klik tab **"Authorization"**
-2. Type: **No Auth** (autentikasi ditangani otomatis oleh cookie session — tidak ada token)
-3. Pastikan **Cookie jar** aktif (default Postman) agar cookie `laravel_session` & `XSRF-TOKEN` tersimpan
-4. Untuk request mutasi, tambahkan header manual `X-XSRF-TOKEN: {{xsrf_token}}` (nilai di-copy dari cookie `XSRF-TOKEN` setelah langkah CSRF di bawah)
+#### C. Header Wajib untuk Semua Request Mutasi (POST/PUT/PATCH/DELETE):
+
+```
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
 
 ---
 
-## 🔐 STEP 0: Autentikasi (Sanctum Session-Cookie API)
+## 🔐 STEP 0: Autentikasi (Sanctum Session-Cookie)
 
-> **🔒 PENTING:** API menggunakan **cookie session** untuk autentikasi. Tidak ada token di response login — credential-nya adalah cookie `laravel_session` + proteksi CSRF.
+> **🔒 PENTING:** API menggunakan **cookie session** untuk autentikasi. Tidak ada Bearer token di response — sesi dijaga oleh cookie `laravel_session` + CSRF protection.
 
-### ✅ 0.0 Ambil CSRF Cookie (Wajib Sebelum Login & Request Mutasi)
+### ✅ 0.0 Ambil CSRF Cookie (Wajib Pertama Kali & Setelah Logout)
 
 ```
 GET http://localhost:8000/sanctum/csrf-cookie
 ```
 
-**Postman:** Cukup kirim request ini sekali. Postman otomatis menyimpan cookie `XSRF-TOKEN` & `laravel_session` ke Cookie jar.
-Copy nilai cookie `XSRF-TOKEN`, lalu buat environment variable `xsrf_token` dengan nilai tersebut (atau gunakan script Tests: `pm.environment.set("xsrf_token", pm.cookies.get("XSRF-TOKEN"))`).
-
-- Status: `204 No Content` (tanpa body)
+- **Response:** `204 No Content` (tanpa body)
+- Postman menyimpan `XSRF-TOKEN` & `laravel_session` ke Cookie jar otomatis.
+- Jalankan Test script (lihat bagian B di Setup) agar `xsrf_token` env variable terisi.
 
 ---
 
@@ -202,6 +120,7 @@ Headers:
 Content-Type: application/json
 Accept: application/json
 X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (raw JSON):
 {
@@ -226,12 +145,13 @@ Body (raw JSON):
 }
 ```
 
-- Status: `200 OK`
-- Tidak ada token di response. Sesi dijaga oleh cookie `laravel_session` (otomatis disertakan Postman di request berikutnya).
+**Status:** `200 OK`
+
+> Tidak ada token di response. Sesi dijaga oleh cookie `laravel_session`.
 
 ---
 
-### ✅ 0.2 Verifikasi Sesi (Check Authentication)
+### ✅ 0.2 Verifikasi Sesi
 
 ```
 GET http://localhost:8000/api/auth/me
@@ -240,8 +160,6 @@ Headers:
 Accept: application/json
 X-Requested-With: XMLHttpRequest
 ```
-
-> Cookie session otomatis terkirim; tidak perlu header Authorization.
 
 **Expected Response:**
 
@@ -261,7 +179,7 @@ X-Requested-With: XMLHttpRequest
 
 ---
 
-### 🚪 0.3 Logout (Current Device)
+### 🚪 0.3 Logout
 
 ```
 POST http://localhost:8000/api/auth/logout
@@ -282,7 +200,7 @@ X-XSRF-TOKEN: {{xsrf_token}}
 
 **Status:** `200 OK`
 
-- Sesi diakhiri (cookie session di-invalidate) dan CSRF token di-regenerate.
+> Sesi diakhiri (cookie session di-invalidate) dan CSRF token di-regenerate. Jalankan `0.0` lagi sebelum login berikutnya.
 
 ---
 
@@ -334,12 +252,12 @@ Accept: application/json
 X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
+Body (raw JSON):
 {
   "name": "Uploader Baru",
   "email": "uploader_baru@test.com",
   "password": "password123",
-  "nip": "1234567890",
+  "nip": "9999999999",
   "role": "uploader"
 }
 ```
@@ -353,10 +271,10 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
         "id": 5,
         "name": "Uploader Baru",
         "email": "uploader_baru@test.com",
-        "nip": "1234567890",
+        "nip": "9999999999",
         "role": "uploader",
-        "created_at": "2026-02-03T07:12:44.000000Z",
-        "updated_at": "2026-02-03T07:12:44.000000Z"
+        "created_at": "2026-11-11T00:00:00.000000Z",
+        "updated_at": "2026-11-11T00:00:00.000000Z"
     }
 }
 ```
@@ -365,7 +283,7 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
 
 ---
 
-### ✅ 1.3 Update User (Partial Update)
+### ✅ 1.3 Update User (Partial — PATCH)
 
 ```
 PATCH http://localhost:8000/api/users/{id}
@@ -376,9 +294,9 @@ Accept: application/json
 X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
+Body (raw JSON):
 {
-  "name": "Uploader Baru 2- Updated",
+  "name": "Uploader Baru Updated",
   "role": "qc"
 }
 ```
@@ -390,12 +308,10 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
     "message": "Pengguna berhasil diperbarui.",
     "data": {
         "id": 5,
-        "name": "Uploader Baru 2- Updated",
+        "name": "Uploader Baru Updated",
         "email": "uploader_baru@test.com",
-        "nip": "1234567890",
-        "role": "qc",
-        "created_at": "2026-02-03T07:12:44.000000Z",
-        "updated_at": "2026-02-03T07:12:44.000000Z"
+        "nip": "9999999999",
+        "role": "qc"
     }
 }
 ```
@@ -410,9 +326,9 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
 DELETE http://localhost:8000/api/users/{id}
 
 Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
 Accept: application/json
 X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 ```
 
 **Expected Response:**
@@ -427,13 +343,72 @@ X-Requested-With: XMLHttpRequest
 
 ---
 
-### ✅ 1.5 Test Authorization (Login: Uploader)
+### ✅ 1.5 Bulk Delete User
+
+```
+POST http://localhost:8000/api/users/delete-multiple
+
+Headers:
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+
+Body (raw JSON):
+{
+  "ids": [5, 6, 7]
+}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "3 pengguna berhasil dihapus.",
+    "deleted_count": 3
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 1.6 User Statistics
+
+```
+GET http://localhost:8000/api/users/statistics
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Statistik pengguna berhasil diambil.",
+    "data": {
+        "total_users": 4,
+        "active_users": 3,
+        "new_users": 1
+    }
+}
+```
+
+**Status:** `200 OK`
+
+> `active_users` = user dengan aktivitas 30 hari terakhir. `new_users` = user dibuat 30 hari terakhir.
+
+---
+
+### ✅ 1.7 Test Authorization (Login: Uploader)
 
 ```
 GET http://localhost:8000/api/users
 ```
 
-**Expected Response:**
+**Expected:**
 
 ```json
 {
@@ -441,7 +416,7 @@ GET http://localhost:8000/api/users
 }
 ```
 
-**Status:** `403 Forbidden` (Uploader tidak boleh akses user management)
+**Status:** `403 Forbidden`
 
 ---
 
@@ -451,12 +426,13 @@ GET http://localhost:8000/api/users
 
 ```
 GET http://localhost:8000/api/documents
-GET http://localhost:8000/api/documents?sort_by=tahun_lulus&sort_direction=desc
-GET http://localhost:8000/api/documents?sort_by=status&sort_direction=asc
 
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
 ```
 
-**Expected Response (v2.3):**
+**Expected Response:**
 
 ```json
 {
@@ -492,28 +468,48 @@ GET http://localhost:8000/api/documents?sort_by=status&sort_direction=asc
 }
 ```
 
----
+**Status:** `200 OK`
 
-### ✅ 2.2 Sorting Dokumen (New v2.3)
-
-Fitur sorting mendukung kolom: `created_at`, `tahun_lulus`, `status`, `document_type`, `prodi`, `file_name`.
-
-```
-GET http://localhost:8000/api/documents?sort_by=tahun_lulus&sort_direction=asc
-```
-
-**Response:** Daftar dokumen diurutkan berdasarkan tahun lulus secara menaik (ASC).
+> **Catatan Role:**
+> - **Uploader**: hanya melihat dokumen miliknya sendiri
+> - **SBAP**: hanya melihat metadata dokumen berstatus `terverifikasi`
 
 ---
 
-### ✅ 2.3 Lihat Detail Dokumen
+### ✅ 2.2 Lihat Detail Dokumen
 
 ```
 GET http://localhost:8000/api/documents/{id}
 ```
 
-**Expected:** Same simplified structure as 2.1, single object in `data`
+**Expected:** Struktur sama seperti 2.1, single object di `data`  
 **Status:** `200 OK`
+
+---
+
+### ✅ 2.3 Document Statistics (Login: Manager / QC / Uploader)
+
+```
+GET http://localhost:8000/api/documents/statistics
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Statistik dokumen berhasil diambil.",
+    "data": {
+        "total_documents": 150,
+        "verified_documents": 80,
+        "pending_documents": 50,
+        "rejected_documents": 20
+    }
+}
+```
+
+**Status:** `200 OK`
+
+> SBAP mendapat `403 Forbidden` untuk endpoint ini.
 
 ---
 
@@ -525,7 +521,7 @@ GET http://localhost:8000/api/documents/{id}
 GET http://localhost:8000/api/audit-logs
 ```
 
-**Expected Response (v2.3):**
+**Expected Response:**
 
 ```json
 {
@@ -549,9 +545,9 @@ GET http://localhost:8000/api/audit-logs
             "description": "User Manager Arsip berhasil login.",
             "ip_address": "127.0.0.1",
             "date": {
-                "formatted": "18/02/2026",
-                "time": "11.07",
-                "timestamp": "2026-02-18T11:07:22.000000Z"
+                "formatted": "11/11/2026",
+                "time": "00.00",
+                "timestamp": "2026-11-11T00:00:00.000000Z"
             },
             "metadata": {
                 "role": "manager",
@@ -573,12 +569,6 @@ GET http://localhost:8000/api/audit-logs
 
 **Status:** `200 OK`
 
-**📋 Response Changes (v2.3):**
-
-- ✅ **Rich Objects:** `user`, `action`, `document` sekarang berupa object terstruktur.
-- ✅ **Formatted Dates:** Tanggal sudah diformat (`dd/mm/yyyy`).
-- ✅ **Action Labels:** Ada label human-readable.
-
 ---
 
 ### ✅ 3.2 Filter Log by Action
@@ -587,7 +577,7 @@ GET http://localhost:8000/api/audit-logs
 GET http://localhost:8000/api/audit-logs?action=upload_document
 ```
 
-**Expected:** Hanya log dengan action "upload_document"
+**Expected:** Hanya log dengan action `upload_document`  
 **Status:** `200 OK`
 
 ---
@@ -598,12 +588,12 @@ GET http://localhost:8000/api/audit-logs?action=upload_document
 GET http://localhost:8000/api/audit-logs?user_id=2
 ```
 
-**Expected:** Hanya log dari user dengan ID 2
+**Expected:** Hanya log dari user ID 2  
 **Status:** `200 OK`
 
 ---
 
-### ✅ 3.4 Lihat Statistik Aktivitas
+### ✅ 3.4 Statistik Aktivitas
 
 ```
 GET http://localhost:8000/api/audit-logs/statistics
@@ -628,18 +618,14 @@ GET http://localhost:8000/api/audit-logs/statistics
             "Hapus Dokumen": 3,
             "Download Dokumen": 4
         },
-        "recent_activities": [
-            // ... last 10 activities (format AuditLogResource)
-        ]
+        "recent_activities": []
     },
     "period": {
-        "start_date": "2026-06-08T00:00:00.000000Z",
-        "end_date": "2026-07-08T23:59:59.000000Z"
+        "start_date": "2026-10-11T00:00:00.000000Z",
+        "end_date": "2026-11-11T23:59:59.000000Z"
     }
 }
 ```
-
-> **📝 Catatan:** Field `by_action` menggunakan label Indonesia sebagai key (bukan snake_case). Field `today_*` menunjukkan statistik hari ini.
 
 **Status:** `200 OK`
 
@@ -651,12 +637,29 @@ GET http://localhost:8000/api/audit-logs/statistics
 GET http://localhost:8000/api/audit-logs
 ```
 
-**Expected:** 403 Forbidden (Hanya Manager yang boleh akses audit logs)
-**Status:** `403 Forbidden`
+**Expected:** `403 Forbidden`
 
 ---
 
-## 📤 UC-04: Document Upload (Login: Uploader)
+## 📤 UC-04: Document Upload (Login: Uploader / Manager)
+
+> **📝 Catatan Storage:** File PDF disimpan di Cloudflare R2 (`Storage::disk('r2')`).  
+> **Validasi file:** PDF asli (magic number check), ukuran min 1 MB – max 7 MB.
+
+### Tipe Dokumen & Field yang Diperlukan
+
+| `document_type`       | Field Wajib                                      |
+| --------------------- | ------------------------------------------------ |
+| `nilai`               | `prodi`, `tahun_ajaran`, `mata_kuliah`, `kelas`  |
+| `ijazah`              | `prodi`, `tahun_lulus`, `npm`                    |
+| `transkrip`           | `prodi`, `tahun_lulus`, `npm`                    |
+| `berita_acara_sidang` | `prodi`, `tahun_lulus`, `npm`                    |
+
+### Enum Prodi yang Valid
+
+`Teknik Informatika` | `Teknologi Pangan` | `Teknik Industri` | `Teknik Mesin` | `Teknik Lingkungan` | `Perencanaan Wilayah dan Kota`
+
+---
 
 ### ✅ 4.1 Upload Dokumen Nilai
 
@@ -664,9 +667,9 @@ GET http://localhost:8000/api/audit-logs
 POST http://localhost:8000/api/documents
 
 Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
 Accept: application/json
 X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (form-data):
 - document_type: nilai
@@ -674,7 +677,7 @@ Body (form-data):
 - tahun_ajaran: 2024/2025
 - mata_kuliah: Pemrograman Web
 - kelas: A
-- file: (pilih file PDF)
+- file: (pilih file PDF, min 1 MB – max 7 MB)
 ```
 
 **Expected Response:**
@@ -686,8 +689,8 @@ Body (form-data):
         "id": 10,
         "document_type": "nilai",
         "file_name": "nilai_pemweb_2024.pdf",
-        "file_size": 102400,
-        "file_size_formatted": "100 KB",
+        "file_size": 1048576,
+        "file_size_formatted": "1.00 MB",
         "prodi": "Teknik Informatika",
         "tahun_ajaran": "2024/2025",
         "mata_kuliah": "Pemrograman Web",
@@ -696,15 +699,13 @@ Body (form-data):
         "uploaded_by_name": "Uploader User",
         "verified_by_name": null,
         "verified_at": null,
-        "created_at": "2026-02-18T12:00:00.000000Z",
-        "updated_at": "2026-02-18T12:00:00.000000Z"
+        "created_at": "2026-11-11T00:00:00.000000Z",
+        "updated_at": "2026-11-11T00:00:00.000000Z"
     }
 }
 ```
 
 **Status:** `201 Created`
-
-> **📝 Note:** Prodi sekarang menggunakan Enum. Gunakan nilai: `Teknik Informatika`, `Teknologi Pangan`, `Teknik Industri`, `Teknik Mesin`, `Teknik Lingkungan`, atau `Perencanaan Wilayah dan Kota`
 
 ---
 
@@ -714,9 +715,9 @@ Body (form-data):
 POST http://localhost:8000/api/documents
 
 Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
 Accept: application/json
 X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (form-data):
 - document_type: ijazah
@@ -726,41 +727,19 @@ Body (form-data):
 - file: (pilih file PDF)
 ```
 
-**Expected Response:**
-
-```json
-{
-    "message": "Dokumen berhasil diunggah.",
-    "data": {
-        "id": 11,
-        "document_type": "ijazah",
-        "file_name": "ijazah_123.pdf",
-        "file_size": 204800,
-        "file_size_formatted": "200 KB",
-        "prodi": "Teknik Informatika",
-        "tahun_lulus": "2024",
-        "npm": "1234567890",
-        "status": "Menunggu Verifikasi",
-        "uploaded_by_name": "Uploader User",
-        "verified_by_name": null,
-        "created_at": "2026-02-18T12:05:00.000000Z"
-    }
-}
-```
-
 **Status:** `201 Created`
 
 ---
 
-### ✅ 4.3 Upload Berita Acara Sidang (NEW!)
+### ✅ 4.3 Upload Berita Acara Sidang
 
 ```
 POST http://localhost:8000/api/documents
 
 Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
 Accept: application/json
 X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (form-data):
 - document_type: berita_acara_sidang
@@ -770,36 +749,13 @@ Body (form-data):
 - file: (pilih file PDF)
 ```
 
-**Expected Response:**
-
-```json
-{
-    "message": "Dokumen berhasil diunggah.",
-    "data": {
-        "id": 12,
-        "document_type": "berita_acara_sidang",
-        "file_name": "bas_987.pdf",
-        "file_size": 153600,
-        "file_size_formatted": "150 KB",
-        "prodi": "Teknik Mesin",
-        "tahun_lulus": "2024",
-        "npm": "9876543210",
-        "status": "Menunggu Verifikasi",
-        "uploaded_by_name": "Uploader User",
-        "created_at": "2026-02-18T12:10:00.000000Z"
-    }
-}
-```
-
 **Status:** `201 Created`
-
-> **✨ NEW:** Tipe dokumen `berita_acara_sidang` sekarang didukung!
 
 ---
 
 ### ✅ 4.4 Test Duplicate Detection
 
-Upload dengan data yang sama persis seperti 4.1
+Upload dengan data persis sama seperti 4.1.
 
 **Expected Response:**
 
@@ -818,32 +774,21 @@ Upload dengan data yang sama persis seperti 4.1
 
 ---
 
-### ✅ 4.5 Test Validation Error - Missing Fields
+### ✅ 4.5 Test Validation Error — Missing Fields
 
-Upload tanpa field required
+Upload tanpa field required.
 
-**Expected:** 422 Unprocessable Entity
 **Status:** `422 Unprocessable Entity`
 
 ---
 
-### ✅ 4.6 Test Validation Error - Invalid Prodi
+### ✅ 4.6 Test Validation Error — Invalid Prodi
 
 ```
-POST http://localhost:8000/api/documents
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-
 Body (form-data):
 - document_type: nilai
-- prodi: Invalid Prodi  // ❌ Invalid! Tidak ada di Enum
-- tahun_ajaran: 2024/2025
-- mata_kuliah: Pemrograman Web
-- kelas: A
-- file: (pilih file PDF)
+- prodi: InvalidProdi   ← ❌ Tidak ada di Enum
+- ...
 ```
 
 **Expected Response:**
@@ -863,8 +808,8 @@ Body (form-data):
 
 ### ✅ 4.7 Test PDF Magic Number Validation 🔒
 
-1. Buat file `.txt` dengan content apapun
-2. Rename file jadi `fake.pdf`
+1. Buat file `.txt` dengan isi sembarang
+2. Rename jadi `fake.pdf`
 3. Upload file tersebut
 
 **Expected Response:**
@@ -894,26 +839,239 @@ GET http://localhost:8000/api/documents?status=terverifikasi
 GET http://localhost:8000/api/documents?status=tidak terverifikasi
 ```
 
-**Expected:** Hanya dokumen dengan status yang dipilih
-**Status:** `200 OK`
+> **Gunakan nilai enum persis** (huruf kecil, ada spasi). Field `status` di response mengembalikan Title Case.
 
-```json
-{
-    "message": "Daftar dokumen berhasil diambil.",
-    "data": [
-        {
-            "id": 1,
-            "document_type": "nilai",
-            "status": "Menunggu Verifikasi",
-            "file_name": "nilai_mhs.pdf"
-        }
-    ]
-}
-```
+**Expected:** Daftar dokumen dengan status yang dipilih  
+**Status:** `200 OK`
 
 ---
 
-## ✔️ UC-08: Document Verification (Login: QC)
+## 📝 UC-06: Document Update (Login: Uploader / Manager)
+
+> **Aturan:** Hanya dokumen berstatus `tidak terverifikasi` yang bisa diupdate. Setelah update, status direset ke `menunggu verifikasi`.
+
+### ✅ 6.1 Update Metadata Dokumen (JSON)
+
+```
+PUT http://localhost:8000/api/documents/{id}
+
+Headers:
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+
+Body (raw JSON):
+{
+  "prodi": "Teknologi Pangan",
+  "tahun_lulus": "2025"
+}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Dokumen berhasil diperbarui. Status direset ke menunggu verifikasi.",
+    "data": {
+        "id": 1,
+        "status": "Menunggu Verifikasi",
+        "prodi": "Teknologi Pangan",
+        "tahun_lulus": "2025",
+        "uploaded_by_name": "Uploader User",
+        "verified_by_name": null,
+        "updated_at": "2026-11-11T00:00:00.000000Z"
+    }
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 6.2 Update dengan File Baru (Form-Data + Method Spoofing)
+
+```
+POST http://localhost:8000/api/documents/{id}
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+
+Body (form-data):
+- _method: PUT
+- prodi: Teknik Industri
+- file: (pilih file PDF baru)
+```
+
+**Expected:** `200 OK`
+
+---
+
+### ✅ 6.3 Test Update Dokumen Terverifikasi
+
+```
+PUT http://localhost:8000/api/documents/{id_terverifikasi}
+
+Body (raw JSON):
+{
+  "prodi": "Teknik Mesin"
+}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Dokumen yang sudah terverifikasi tidak dapat diperbarui.",
+    "errors": {
+        "document": ["Dokumen yang sudah terverifikasi tidak dapat diperbarui."]
+    }
+}
+```
+
+**Status:** `422 Unprocessable Entity`
+
+---
+
+## 🗑️ UC-07: Document Delete, Trash & Restore (Login: Uploader / Manager)
+
+> **Aturan:** Hanya dokumen berstatus `tidak terverifikasi` yang bisa di-soft-delete. Uploader hanya bisa hapus dokumen miliknya.
+
+### ✅ 7.1 Hapus Dokumen Rejected (Soft Delete)
+
+```
+DELETE http://localhost:8000/api/documents/{id_rejected}
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Dokumen berhasil dihapus."
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 7.2 Test Hapus Dokumen Terverifikasi
+
+```
+DELETE http://localhost:8000/api/documents/{id_terverifikasi}
+```
+
+**Expected:** `403 Forbidden`
+
+---
+
+### ✅ 7.3 Bulk Delete Dokumen
+
+```
+POST http://localhost:8000/api/documents/delete-multiple
+
+Headers:
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+
+Body (raw JSON):
+{
+  "ids": [10, 11, 12]
+}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "3 dokumen berhasil dihapus.",
+    "deleted_count": 3
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 7.4 Daftar Dokumen Terhapus / Trash (Login: Manager)
+
+```
+GET http://localhost:8000/api/documents/trashed
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+```
+
+**Expected:** Daftar dokumen soft-deleted dengan pagination  
+**Status:** `200 OK`
+
+---
+
+### ✅ 7.5 Restore Dokumen dari Trash (Login: Manager)
+
+```
+POST http://localhost:8000/api/documents/{id_soft_deleted}/restore
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Dokumen berhasil dipulihkan.",
+    "data": {
+        "id": 10,
+        "file_name": "nilai_pemweb_2024.pdf"
+    }
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 7.6 Force Delete (Hapus Permanen — Login: Manager)
+
+> **⚠️ Catatan:** Force delete hanya berlaku untuk dokumen yang sudah di-soft-delete. Dokumen aktif akan mengembalikan `404 Not Found`.
+
+```
+DELETE http://localhost:8000/api/documents/{id_soft_deleted}/force-delete
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Expected Response:**
+
+```json
+{
+    "message": "Dokumen berhasil dihapus permanen."
+}
+```
+
+**Status:** `200 OK`
+
+> File fisik di Cloudflare R2 juga dihapus (`Storage::disk('r2')->delete()`).
+
+---
+
+## ✔️ UC-08: Document Verification (Login: QC / Manager)
 
 ### ✅ 8.1 Lihat Dokumen Pending
 
@@ -921,8 +1079,7 @@ GET http://localhost:8000/api/documents?status=tidak terverifikasi
 GET http://localhost:8000/api/documents/pending
 ```
 
-**Expected:** 200 OK dengan list dokumen status `menunggu verifikasi`
-**Status:** `200 OK`
+**Expected:** `200 OK` dengan list dokumen berstatus `menunggu verifikasi`
 
 ---
 
@@ -937,7 +1094,7 @@ Accept: application/json
 X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
+Body (raw JSON):
 {
   "status": "terverifikasi"
 }
@@ -954,7 +1111,7 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
         "status": "Terverifikasi",
         "verification_note": null,
         "verified_by_name": "QC User",
-        "verified_at": "2026-02-18T14:00:00.000000Z",
+        "verified_at": "2026-11-11T00:00:00.000000Z",
         "uploaded_by_name": "Uploader User"
     }
 }
@@ -975,7 +1132,7 @@ Accept: application/json
 X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
+Body (raw JSON):
 {
   "status": "tidak terverifikasi",
   "verification_note": "Format dokumen tidak sesuai standar."
@@ -989,12 +1146,10 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
     "message": "Dokumen ditolak.",
     "data": {
         "id": 1,
-        "document_type": "nilai",
         "status": "Tidak Terverifikasi",
         "verification_note": "Format dokumen tidak sesuai standar.",
         "verified_by_name": "QC User",
-        "verified_at": "2026-02-18T14:05:00.000000Z",
-        "uploaded_by_name": "Uploader User"
+        "verified_at": "2026-11-11T00:00:00.000000Z"
     }
 }
 ```
@@ -1003,9 +1158,9 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
 
 ---
 
-### ✅ 8.4 Test Verifikasi Ulang
+### ✅ 8.4 Test Verifikasi Ulang Dokumen yang Sudah Terverifikasi
 
-Coba verifikasi dokumen yang sudah terverifikasi
+Coba verifikasi dokumen yang sudah berstatus `terverifikasi`.
 
 **Expected Response:**
 
@@ -1024,9 +1179,9 @@ Coba verifikasi dokumen yang sudah terverifikasi
 
 ---
 
-### ✅ 8.5 Batalkan Verifikasi / Revoke Verification (Login: Manager)
+### ✅ 8.5 Revoke Verification (Batalkan Verifikasi — Login: Manager)
 
-Membatalkan verifikasi dokumen yang sudah **terverifikasi** (koreksi human error). Status kembali ke `menunggu verifikasi`, metadata verifikasi dibersihkan, dokumen & file tetap ada, dan uploader dapat merevisi lalu QC memverifikasi ulang.
+Membatalkan verifikasi dokumen berstatus `terverifikasi`. Status kembali ke `menunggu verifikasi`, metadata verifikasi dibersihkan.
 
 ```
 POST http://localhost:8000/api/documents/{id_terverifikasi}/revoke-verification
@@ -1037,13 +1192,13 @@ Accept: application/json
 X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
+Body (raw JSON — opsional):
 {
   "reason": "Dokumen yang diverifikasi tidak sesuai."
 }
 ```
 
-> Body **opsional**. `reason` bertipe string, maksimal 500 karakter, dan dicatat di audit log bila diisi.
+> `reason` opsional, maks 500 karakter, dicatat di audit log.
 
 **Expected Response:**
 
@@ -1063,235 +1218,16 @@ Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
 
 **Status:** `200 OK`
 
-**Negative tests:**
+**Negative Tests:**
 
-| Skenario | Login | Expected |
-| --- | --- | --- |
-| Revoke oleh Uploader / QC / SBAP | uploader / qc / sbap | `403 Forbidden` |
-| Revoke dokumen `menunggu verifikasi` | manager | `422 Unprocessable Entity` |
-| Revoke dokumen `tidak terverifikasi` | manager | `422 Unprocessable Entity` |
-| Revoke dokumen tidak ditemukan | manager | `404 Not Found` |
+| Skenario                                | Login                      | Expected                    |
+| --------------------------------------- | -------------------------- | --------------------------- |
+| Revoke oleh Uploader / QC / SBAP        | uploader / qc / sbap       | `403 Forbidden`             |
+| Revoke dokumen `menunggu verifikasi`    | manager                    | `422 Unprocessable Entity`  |
+| Revoke dokumen `tidak terverifikasi`    | manager                    | `422 Unprocessable Entity`  |
+| Revoke dokumen tidak ditemukan          | manager                    | `404 Not Found`             |
 
-> 📌 Setelah revoke, dokumen kembali muncul di `GET /api/documents/pending` dan dapat diverifikasi ulang (8.2/8.3).
-
----
-
-## 📝 UC-06: Document Update (Login: Uploader)
-
-### ✅ 6.1 Update Dokumen Rejected
-
-```
-PUT http://localhost:8000/api/documents/{id}
-
-Headers:
-Content-Type: application/json
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-X-XSRF-TOKEN: {{xsrf_token}}
-
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
-{
-  "prodi": "Pangan",
-  "tahun_lulus": "2025"
-}
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "Dokumen berhasil diperbarui. Status direset ke menunggu verifikasi.",
-    "data": {
-        "id": 1,
-        "status": "Menunggu Verifikasi",
-        "prodi": "Teknologi Pangan",
-        "tahun_lulus": "2025",
-        "uploaded_by_name": "Uploader User",
-        "verified_by_name": null,
-        "updated_at": "2026-02-18T13:00:00.000000Z"
-    }
-}
-```
-
-**Status:** `200 OK`
-
-- Status direset ke `menunggu verifikasi`
-
----
-
-### ✅ 6.2 Update dengan File Baru
-
-```
-POST http://localhost:8000/api/documents/{id}
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-
-Body (form-data):
-- _method: PUT
-- prodi: Teknik Industri
-- file: (pilih file PDF baru)
-```
-
-**Expected:** 200 OK
-**Status:** `200 OK`
-
----
-
-### ✅ 6.3 Test Update Dokumen Terverifikasi
-
-```
-PUT http://localhost:8000/api/documents/{id_terverifikasi}
-
-Headers:
-Content-Type: application/json
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-X-XSRF-TOKEN: {{xsrf_token}}
-
-Body (raw JSON - pilih "JSON" di dropdown, BUKAN "Text"):
-{
-  "prodi": "Test"
-}
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "Dokumen yang sudah terverifikasi tidak dapat diperbarui.",
-    "errors": {
-        "document": ["Dokumen yang sudah terverifikasi tidak dapat diperbarui."]
-    }
-}
-```
-
-**Status:** `422 Unprocessable Entity`
-
----
-
-## 🗑️ UC-07: Document Delete (Login: Uploader)
-
-> **⚠️ Catatan:** Hanya dokumen dengan status `tidak terverifikasi` yang bisa dihapus oleh Uploader
-
-### ✅ 7.1 Hapus Dokumen Rejected
-
-```
-DELETE http://localhost:8000/api/documents/{id_rejected}
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "Dokumen berhasil dihapus."
-}
-```
-
-**Status:** `200 OK`
-
----
-
-### ✅ 7.2 Test Hapus Dokumen Terverifikasi
-
-```
-DELETE http://localhost:8000/api/documents/{id_terverifikasi}
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected:** 403 Forbidden (Dokumen terverifikasi tidak boleh dihapus)
-**Status:** `403 Forbidden`
-
----
-
-### ✅ 7.3 Test Hapus Dokumen Milik Orang Lain
-
-```
-DELETE http://localhost:8000/api/documents/{id_milik_user_lain}
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected:** 403 Forbidden (Uploader hanya bisa hapus dokumen miliknya)
-**Status:** `403 Forbidden`
-
----
-
-### ✅ 7.4 Daftar Dokumen Terhapus (Trash - Login: Manager)
-
-```
-GET http://localhost:8000/api/documents/trashed
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected:** Daftar dokumen yang berada di tempat sampah (*soft-deleted*).
-**Status:** `200 OK`
-
----
-
-### ✅ 7.5 Pulihkan Dokumen dari Tempat Sampah (Restore - Login: Manager)
-
-```
-POST http://localhost:8000/api/documents/{id_soft_deleted}/restore
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected:**
-```json
-{
-    "message": "Dokumen berhasil dipulihkan.",
-    "data": {
-        "id": 12,
-        "file_name": "Nilai_Web.pdf"
-    }
-}
-```
-**Status:** `200 OK`
-
----
-
-### ✅ 7.6 Hapus Dokumen Permanen & File Fisik (Force Delete - Login: Manager)
-
-> **⚠️ Catatan:** Force delete hanya berlaku untuk dokumen yang sudah di-*soft-delete* (id `id_soft_deleted`). Dokumen **aktif** (belum dihapus) **tidak dapat** di-force-delete dan akan mengembalikan `404 Not Found` — termasuk dokumen `terverifikasi`. Untuk koreksi dokumen terverifikasi, gunakan **Revoke Verification** (8.5).
-
-```
-DELETE http://localhost:8000/api/documents/{id_soft_deleted}/force-delete
-
-Headers:
-X-XSRF-TOKEN: {{xsrf_token}}
-Accept: application/json
-X-Requested-With: XMLHttpRequest
-```
-
-**Expected:**
-```json
-{
-    "message": "Dokumen berhasil dihapus permanen."
-}
-```
-**Status:** `200 OK`
+> 📌 Setelah revoke, dokumen kembali muncul di `GET /api/documents/pending` dan dapat diverifikasi ulang.
 
 ---
 
@@ -1303,27 +1239,8 @@ X-Requested-With: XMLHttpRequest
 GET http://localhost:8000/api/documents?search=pemweb
 ```
 
-**Expected:** Dokumen dengan nama file mengandung "pemweb"
+**Expected:** Dokumen dengan nama file mengandung "pemweb"  
 **Status:** `200 OK`
-
-```json
-{
-    "message": "Daftar dokumen berhasil diambil.",
-    "data": [
-        {
-            "id": 1,
-            "document_type": "nilai",
-            "file_name": "nilai_pemweb_2024.pdf",
-            "status": "Terverifikasi",
-            "prodi": "Teknik Informatika"
-        }
-    ],
-    "meta": {
-        "current_page": 1,
-        "total": 1
-    }
-}
-```
 
 ---
 
@@ -1333,7 +1250,7 @@ GET http://localhost:8000/api/documents?search=pemweb
 GET http://localhost:8000/api/documents?document_type=nilai
 ```
 
-**Expected:** Hanya dokumen tipe "nilai"
+**Expected:** Hanya dokumen tipe `nilai`  
 **Status:** `200 OK`
 
 ---
@@ -1344,106 +1261,138 @@ GET http://localhost:8000/api/documents?document_type=nilai
 GET http://localhost:8000/api/documents?prodi=Teknik%20Informatika
 ```
 
-**Expected:** Hanya dokumen dari prodi "Informatika"
+**Expected:** Hanya dokumen dari prodi Teknik Informatika  
 **Status:** `200 OK`
 
 ---
 
-### ✅ 9.4 Combined Filters
+### ✅ 9.4 Sorting Dokumen
+
+Kolom sorting yang didukung: `created_at`, `updated_at`, `tahun_lulus`, `status`, `document_type`, `prodi`, `file_name`
+
+```
+GET http://localhost:8000/api/documents?sort_by=tahun_lulus&sort_direction=asc
+GET http://localhost:8000/api/documents?sort_by=status&sort_direction=desc
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 9.5 Combined Filters
 
 ```
 GET http://localhost:8000/api/documents?document_type=nilai&status=terverifikasi&prodi=Teknik%20Informatika
 ```
 
-**Expected:** Dokumen nilai yang terverifikasi dari prodi Informatika
+**Expected:** Dokumen nilai terverifikasi dari prodi Teknik Informatika  
 **Status:** `200 OK`
 
 ---
 
-## 📥 UC-10: Document Download (Login: SBAP atau Manager)
+## 📥 UC-10: Document Download & Bulk ZIP (Login: SBAP / Manager / QC / Uploader)
 
-### ✅ 10.1 Download Dokumen Terverifikasi
+> **Aturan Akses Download:**
+> - Dokumen **terverifikasi**: semua role bisa download
+> - Dokumen **belum terverifikasi**:
+>   - Manager: bisa download semua
+>   - Uploader: hanya dokumen miliknya
+>   - QC: hanya dokumen pending
+>   - SBAP: tidak bisa download dokumen yang belum terverifikasi
+
+### ✅ 10.1 Download Dokumen
 
 ```
-GET http://localhost:8000/api/documents/{id_terverifikasi}/download
+GET http://localhost:8000/api/documents/{id}/download
 ```
 
-**Postman:**
-
-- Klik tombol **"Send and Download"** untuk menyimpan file
-- Atau klik **"Send"** dan check response body untuk stream
+**Postman:** Klik **"Send and Download"** untuk menyimpan file.
 
 **Expected:**
-
 - Status: `200 OK`
 - Content-Type: `application/pdf`
-- File PDF ter-download
+- File PDF ter-download (diambil langsung dari Cloudflare R2)
 
 ---
 
-### ✅ 10.2 Test Download Dokumen Tidak Terverifikasi (Login: SBAP)
+### ✅ 10.2 View Dokumen Inline (PDF Viewer)
+
+```
+GET http://localhost:8000/api/documents/{id}/view
+```
+
+**Expected:**
+- Status: `200 OK`
+- Content-Type: `application/pdf`
+- Content-Disposition: `inline; filename="..."`
+- PDF tampil di browser (bukan di-download)
+
+> **Perbedaan:** `view` menampilkan PDF inline di browser, `download` mengunduh file ke komputer.
+
+---
+
+### ✅ 10.3 Bulk Download (ZIP)
+
+```
+POST http://localhost:8000/api/documents/download-multiple
+
+Headers:
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+
+Body (raw JSON):
+{
+  "ids": [1, 2, 3]
+}
+```
+
+**Postman:** Klik **"Send and Download"**.  
+**Expected:** File `.zip` berisi dokumen-dokumen yang dipilih.  
+**Status:** `200 OK`
+
+> File diambil dari R2 (`Storage::disk('r2')->get()`), dikemas ke ZIP lokal sementara, lalu ZIP dikirim ke client.
+
+---
+
+### ✅ 10.4 Test Download Dokumen Belum Terverifikasi (Login: SBAP)
 
 ```
 GET http://localhost:8000/api/documents/{id_pending}/download
 ```
 
-**Expected:** 403 Forbidden (SBAP hanya bisa download dokumen terverifikasi)
-**Status:** `403 Forbidden`
+**Expected:** `403 Forbidden`
 
 ---
 
-### ✅ 10.3 Test Download sebagai Uploader
+### ✅ 10.5 Test Download sebagai Uploader (Dokumen Milik Orang Lain)
 
-Login sebagai Uploader, coba download
+```
+GET http://localhost:8000/api/documents/{id_milik_user_lain}/download
+```
 
-**Expected:** 403 Forbidden (Uploader tidak punya akses download)
-**Status:** `403 Forbidden`
-
----
-
-## 📊 Matrix Akses Role
-
-| Fitur                     | Manager | Uploader   | QC     | SBAP       |
-| ------------------------- | ------- | ---------- | ------ | ---------- |
-| User CRUD                 | ✅      | ❌         | ❌     | ❌         |
-| User Statistics           | ✅      | ❌         | ❌     | ❌         |
-| View Documents            | ✅      | ✅         | ✅     | ✅         |
-| View Document Inline      | ✅      | ✅         | ✅     | ✅         |
-| Upload Dokumen            | ✅      | ✅         | ❌     | ❌         |
-| Update Dokumen (rejected) | ✅      | ✅\*       | ❌     | ❌         |
-| Delete Dokumen (rejected) | ✅      | ✅\*       | ❌     | ❌         |
-| Bulk Delete Dokumen       | ✅      | ✅\*       | ❌     | ❌         |
-| Verifikasi Dokumen        | ✅      | ❌         | ✅     | ❌         |
-| Download Dokumen          | ✅      | ✅\*\*\*  | ✅\*\* | ✅\*\*\*\* |
-| Bulk Download (ZIP)       | ✅      | ✅\*\*\*  | ✅\*\* | ✅\*\*\*\* |
-| Document Statistics        | ✅      | ❌         | ❌     | ❌         |
-| View Audit Logs           | ✅      | ❌         | ❌     | ❌         |
-| Export Audit Logs (CSV)   | ✅      | ❌         | ❌     | ❌         |
-| Generate Reports          | ✅      | ❌         | ❌     | ❌         |
-| Dashboard Stats           | ✅      | ❌         | ❌     | ❌         |
-
-\*Uploader hanya bisa update/delete dokumen miliknya sendiri
-\*\*SBAP hanya bisa download dokumen terverifikasi
+**Expected:** `403 Forbidden`
 
 ---
 
----
+## 📈 UC-11: Reports & Export (Login: Manager)
 
-## 📈 UC-11: Reports & Export (Login: Manager) [UPDATED v2.4]
-
-### ✅ 11.1 Generate Report (UC-09)
+### ✅ 11.1 Generate Report
 
 ```
 POST http://localhost:8000/api/reports/generate
 
 Headers:
 Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
 X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (raw JSON):
 {
   "period_start": "2026-01-01",
-  "period_end": "2026-06-30",
+  "period_end": "2026-10-31",
   "format": "pdf",
   "type": "monthly",
   "style": "detailed",
@@ -1451,13 +1400,13 @@ Body (raw JSON):
 }
 ```
 
-**Expected:** File PDF/XLSX/CSV ter-download (sesuai `format`)
+**Expected:** File PDF/XLSX/CSV ter-download (sesuai `format`)  
 **Status:** `200 OK`
 
-> **📝 Format yang didukung:** `pdf`, `xlsx`, `csv`  
-> **Tipe laporan:** `monthly`, `annual`, `custom`  
-> **Style:** `detailed`, `summary`, `executive`  
-> **Content options:** `upload_stats`, `qc_metrics`, `doc_status`, `user_activity`, `trend_analysis`
+> **Format:** `pdf` | `xlsx` | `csv`  
+> **Type:** `monthly` | `annual` | `custom`  
+> **Style:** `detailed` | `summary` | `executive`  
+> **Content:** `upload_stats` | `qc_metrics` | `doc_status` | `user_activity` | `trend_analysis`
 
 ---
 
@@ -1465,7 +1414,7 @@ Body (raw JSON):
 
 ```
 GET http://localhost:8000/api/reports/dashboard
-GET http://localhost:8000/api/reports/dashboard?start_date=2026-01-01&end_date=2026-06-30
+GET http://localhost:8000/api/reports/dashboard?start_date=2026-01-01&end_date=2026-10-31
 ```
 
 **Expected Response:**
@@ -1474,9 +1423,9 @@ GET http://localhost:8000/api/reports/dashboard?start_date=2026-01-01&end_date=2
 {
     "message": "Statistik dashboard berhasil diambil.",
     "data": {
-        "total_reports_generated": 0,
+        "total_reports_generated": 5,
         "most_downloaded_type": "Bulanan",
-        "last_generated": "2026-07-08 21:20"
+        "last_generated": "2026-11-10 23:00"
     }
 }
 ```
@@ -1491,186 +1440,23 @@ GET http://localhost:8000/api/reports/dashboard?start_date=2026-01-01&end_date=2
 GET http://localhost:8000/api/audit-logs/export?format=csv&start_date=2026-01-01&end_date=2026-12-31
 ```
 
-**Postman:** Klik tombol **"Send and Download"**.
-**Expected:** File `.csv` terunduh.
+**Postman:** Klik **"Send and Download"**.  
+**Expected:** File `.csv` terunduh.  
 **Status:** `200 OK`
 
 ---
 
-## 📦 UC-13: Bulk Operations (Login: Manager) [BARU v2.4]
+## 🛡️ UC-12: User Uniqueness & Validation
 
-### ✅ 13.1 Delete Multiple Users
-
-```
-POST http://localhost:8000/api/users/delete-multiple
-
-Headers:
-Content-Type: application/json
-X-XSRF-TOKEN: {{xsrf_token}}
-
-Body (raw JSON):
-{
-  "ids": [5, 6, 7]
-}
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "3 pengguna berhasil dihapus.",
-    "deleted_count": 3
-}
-```
-
-**Status:** `200 OK`
-
----
-
-### ✅ 13.2 Delete Multiple Documents
-
-```
-POST http://localhost:8000/api/documents/delete-multiple
-
-Headers:
-Content-Type: application/json
-X-XSRF-TOKEN: {{xsrf_token}}
-
-Body (raw JSON):
-{
-  "ids": [10, 11, 12]
-}
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "3 dokumen berhasil dihapus.",
-    "deleted_count": 3
-}
-```
-
-**Status:** `200 OK`
-
-> **⚠️ Catatan:** Hanya dokumen dengan status `tidak terverifikasi` yang bisa dihapus.
-
----
-
-### ✅ 13.3 Download Multiple Documents (ZIP)
-
-```
-POST http://localhost:8000/api/documents/download-multiple
-
-Headers:
-Content-Type: application/json
-X-XSRF-TOKEN: {{xsrf_token}}
-
-Body (raw JSON):
-{
-  "ids": [1, 2, 3]
-}
-```
-
-**Postman:** Klik tombol **"Send and Download"**.
-**Expected:** File `.zip` berisi dokumen-dokumen yang dipilih.
-**Status:** `200 OK`
-
----
-
-## 📈 UC-14: Statistics Endpoints (Login: Manager) [BARU v2.4]
-
-### ✅ 14.1 User Statistics
-
-```
-GET http://localhost:8000/api/users/statistics
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "Statistik pengguna berhasil diambil.",
-    "data": {
-        "total_users": 25,
-        "active_users": 18,
-        "new_users": 5
-    }
-}
-```
-
-**Status:** `200 OK`
-
-> **📝 Catatan:** `active_users` = users dengan aktivitas 30 hari terakhir. `new_users` = users dibuat 30 hari terakhir.
-
----
-
-### ✅ 14.2 Document Statistics
-
-```
-GET http://localhost:8000/api/documents/statistics
-```
-
-**Expected Response:**
-
-```json
-{
-    "message": "Statistik dokumen berhasil diambil.",
-    "data": {
-        "total_documents": 150,
-        "verified_documents": 80,
-        "pending_documents": 50,
-        "rejected_documents": 20
-    }
-}
-```
-
-**Status:** `200 OK`
-
----
-
-## 👁️ UC-15: Document View Inline (Login: Any Role) [BARU v2.4]
-
-### ✅ 15.1 View Document di Browser (PDF Viewer)
-
-```
-GET http://localhost:8000/api/documents/{id}/view
-```
-
-**Expected:**
-
-- Status: `200 OK`
-- Content-Type: `application/pdf`
-- Content-Disposition: `inline` (ditampilkan di browser, bukan di-download)
-
-> **📝 Perbedaan dengan Download:** Endpoint `view` menampilkan PDF langsung di browser (inline), sedangkan `download` mengunduh file ke komputer.
-
----
-
-## 📖 Swagger Documentation [BARU v2.4]
-
-API sekarang memiliki dokumentasi interaktif yang ter-generate otomatis dari kode PHP.
-
-### Akses Swagger UI
-
-```
-GET http://localhost:8000/api/documentation
-```
-
-Buka URL di atas pada browser untuk melihat semua endpoint API secara interaktif dengan Swagger UI.
-
-> **💡 Tips:** Swagger UI memungkinkan Anda menguji endpoint langsung dari browser tanpa Postman!
-
----
-
-## 🛡️ UC-12: User Uniqueness & Validation (Public) [BARU v2.3]
-
-### ✅ 12.1 Check Ketersediaan Email
+### ✅ 12.1 Check Ketersediaan Email (Public)
 
 ```
 POST http://localhost:8000/api/auth/check-email
 
-Body (JSON):
+Headers:
+Content-Type: application/json
+
+Body (raw JSON):
 {
   "email": "new.user@example.com"
 }
@@ -1687,9 +1473,11 @@ Body (JSON):
 
 **Status:** `200 OK`
 
+---
+
 ### ✅ 12.2 Test Unique NIP (Login: Manager)
 
-Coba buat user baru dengan NIP yang sudah dipakai user lain.
+Buat user baru dengan NIP yang sudah dipakai.
 
 ```
 POST http://localhost:8000/api/users
@@ -1711,196 +1499,191 @@ Body: { "nip": "1234567890", ... }
 
 ---
 
-## 🐛 Troubleshooting
+## 🔔 UC-13: System Notifications (Login: Any Role)
 
-### Error 401 Unauthenticated
+### ✅ 13.1 List Notifications
 
-**Penyebab:**
-
-- Cookie session belum ada (belum login)
-- Cookie `laravel_session` kadaluarsa / tidak terkirim
-- CSRF token tidak cocok (header `X-XSRF-TOKEN` tidak dikirim / salah saat mutasi)
-
-**Solusi:**
-
-1. Jalankan `GET /sanctum/csrf-cookie` lalu login ulang
-2. Pastikan Postman Cookie jar aktif & cookie `laravel_session` terkirim
-3. Untuk POST/PUT/PATCH/DELETE, sertakan `X-XSRF-TOKEN: {{xsrf_token}}` (nilai dari cookie `XSRF-TOKEN`)
-
----
-
-### Error 403 Forbidden
-
-**Penyebab:**
-
-- Role user tidak sesuai
-- Dokumen milik user lain
-- Status dokumen tidak sesuai
-
-**Solusi:**
-
-1. Check role user yang sedang login (GET `/api/auth/me`)
-2. Check ownership dokumen
-3. Check status dokumen (terverifikasi/pending/rejected)
-
----
-
-### Error 422 Unprocessable Entity
-
-**Penyebab:**
-
-- Validation error (field required, format salah)
-- Business logic error (dokumen sudah terverifikasi, dll)
-
-**Solusi:**
-
-1. Baca error message di response
-2. Check field yang required
-3. Check business logic constraints
-
----
-
-### Update Berhasil tapi Data Tidak Berubah (200 OK tapi data lama)
-
-**Penyebab:**
-
-- Content-Type header tidak diset `application/json`
-- Di Postman memilih "Text" bukan "JSON" di dropdown body type
-
-**Solusi:**
-
-1. Di Postman, pilih body type **raw**
-2. Ubah dropdown dari **Text** menjadi **JSON**
-3. Atau tambahkan header: `Content-Type: application/json`
-
----
-
-## 🔔 UC-13: System Notifications (`/api/notifications`)
-
-### 13.1 List User Notifications
 ```
 GET http://localhost:8000/api/notifications?per_page=15&unread_only=true
+
 Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
 ```
-**Expected Response (200 OK):**
+
+**Expected Response:**
+
 ```json
 {
-  "data": [
-    {
-      "id": "9b1deb4d-3b7d-4148-9f2d-0b89f816a1c8",
-      "user_id": 2,
-      "title": "Dokumen Diverifikasi",
-      "message": "Dokumen KTI_2026.pdf telah diverifikasi dan disetujui.",
-      "type": "success",
-      "action_url": "/documents/1",
-      "read_at": null,
-      "created_at": "2026-07-28T02:00:00.000000Z"
+    "data": [
+        {
+            "id": "9b1deb4d-3b7d-4148-9f2d-0b89f816a1c8",
+            "user_id": 2,
+            "title": "Dokumen Diverifikasi",
+            "message": "Dokumen KTI_2026.pdf telah diverifikasi dan disetujui.",
+            "type": "success",
+            "action_url": "/documents/1",
+            "read_at": null,
+            "created_at": "2026-11-11T00:00:00.000000Z"
+        }
+    ],
+    "meta": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 15,
+        "total": 1,
+        "unread_count": 1
     }
-  ],
-  "meta": {
-    "current_page": 1,
-    "last_page": 1,
-    "per_page": 15,
-    "total": 1,
-    "unread_count": 1
-  }
 }
 ```
 
-### 13.2 Unread Count Badge
-```
-GET http://localhost:8000/api/notifications/unread-count
-Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
-```
-**Expected Response (200 OK):**
-```json
-{
-  "unread_count": 1
-}
-```
-
-### 13.3 Mark Single Notification as Read
-```
-PATCH http://localhost:8000/api/notifications/{notification_id}/read
-Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
-```
-
-### 13.4 Mark All Notifications as Read
-```
-POST http://localhost:8000/api/notifications/mark-all-read
-Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
-```
+**Status:** `200 OK`
 
 ---
 
-## ⚙️ UC-14: System Settings (`/api/system-settings`)
+### ✅ 13.2 Unread Count Badge
 
-### 14.1 List System Settings
 ```
-GET http://localhost:8000/api/system-settings?group=storage
-Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
+GET http://localhost:8000/api/notifications/unread-count
 ```
-**Expected Response (200 OK):**
+
+**Expected Response:**
+
 ```json
 {
-  "status": "success",
-  "data": {
-    "max_upload_size_mb": "10",
-    "allowed_file_types": "pdf,jpg,png"
-  }
+    "unread_count": 1
 }
 ```
 
-### 14.2 Bulk Update Settings (Manager Only)
+**Status:** `200 OK`
+
+---
+
+### ✅ 13.3 Mark Single Notification as Read
+
+```
+PATCH http://localhost:8000/api/notifications/{notification_id}/read
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 13.4 Mark All Notifications as Read
+
+```
+POST http://localhost:8000/api/notifications/mark-all-read
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 13.5 Delete Notification
+
+```
+DELETE http://localhost:8000/api/notifications/{notification_id}
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
+```
+
+**Status:** `200 OK`
+
+---
+
+## ⚙️ UC-14: System Settings (Login: Manager)
+
+### ✅ 14.1 List System Settings
+
+```
+GET http://localhost:8000/api/system-settings?group=storage
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+```
+
+**Expected Response:**
+
+```json
+{
+    "status": "success",
+    "data": {
+        "max_upload_size_mb": "7",
+        "allowed_file_types": "pdf"
+    }
+}
+```
+
+**Status:** `200 OK`
+
+---
+
+### ✅ 14.2 Bulk Update Settings (Manager Only)
+
 ```
 PUT http://localhost:8000/api/system-settings
+
 Headers:
-  Content-Type: application/json
-  Accept: application/json
-  X-Requested-With: XMLHttpRequest
-  X-XSRF-TOKEN: {{xsrf_token}}
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (raw JSON):
 {
   "settings": [
     {
       "key": "max_upload_size_mb",
-      "value": "20"
+      "value": "7"
     }
   ]
 }
 ```
 
+**Status:** `200 OK`
+
 ---
 
-## 📚 UC-15: Master Data (`/api/prodis` & `/api/document-types`)
+## 📚 UC-15: Master Data — Prodi & Document Types (Login: Any Role)
 
-### 15.1 Get Active Prodis
+### ✅ 15.1 Get Active Prodis
+
 ```
 GET http://localhost:8000/api/prodis
+
 Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
 ```
 
-### 15.2 Create New Prodi (Manager Only)
+**Status:** `200 OK`
+
+---
+
+### ✅ 15.2 Tambah Prodi Baru (Manager Only)
+
 ```
 POST http://localhost:8000/api/prodis
+
 Headers:
-  Content-Type: application/json
-  Accept: application/json
-  X-Requested-With: XMLHttpRequest
-  X-XSRF-TOKEN: {{xsrf_token}}
+Content-Type: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+X-XSRF-TOKEN: {{xsrf_token}}
 
 Body (raw JSON):
 {
@@ -1910,97 +1693,207 @@ Body (raw JSON):
 }
 ```
 
-### 15.3 Get Document Types
-```
-GET http://localhost:8000/api/document-types
-Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
-```
+**Status:** `201 Created`
 
 ---
 
-## 📊 UC-16: QC Performance Report & User Activity (`/api/reports/qc-performance`)
+### ✅ 15.3 Get Document Types
 
-### 16.1 Get QC Performance Report
+```
+GET http://localhost:8000/api/document-types
+
+Headers:
+Accept: application/json
+X-Requested-With: XMLHttpRequest
+```
+
+**Status:** `200 OK`
+
+---
+
+## 📊 UC-16: QC Performance Report (Login: Manager)
+
+### ✅ 16.1 Get QC Performance
+
 ```
 GET http://localhost:8000/api/reports/qc-performance?page=1&per_page=10
+
 Headers:
-  X-XSRF-TOKEN: {{xsrf_token}}
-  Accept: application/json
+Accept: application/json
+X-Requested-With: XMLHttpRequest
 ```
-**Expected Response (200 OK):**
+
+**Expected Response:**
+
 ```json
 {
-  "data": [
-    {
-      "id": 3,
-      "staff": "Budi Santoso",
-      "email": "budi.qc@unpas.ac.id",
-      "role": "Tim Quality Control",
-      "terverifikasi": 65,
-      "ditolak": 1,
-      "false_rejections_count": 0,
-      "avg_time": "1.2 Hari",
-      "accuracy_rate": "98.5%",
-      "is_online": true,
-      "last_seen_at": "2026-07-28T02:00:00Z"
+    "data": [
+        {
+            "id": 3,
+            "staff": "Budi Santoso",
+            "email": "budi.qc@test.com",
+            "role": "Tim Quality Control",
+            "terverifikasi": 65,
+            "ditolak": 1,
+            "false_rejections_count": 0,
+            "avg_time": "1.2 Hari",
+            "accuracy_rate": "98.5%",
+            "is_online": true,
+            "last_seen_at": "2026-11-11T00:00:00Z"
+        }
+    ],
+    "meta": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 10,
+        "total": 1
     }
-  ],
-  "meta": {
-    "current_page": 1,
-    "last_page": 1,
-    "per_page": 10,
-    "total": 1
-  }
 }
 ```
 
+**Status:** `200 OK`
+
 ---
 
-## 📝 Quick Testing Checklist
+## 📊 Matrix Akses Role
 
-### Before Testing:
+| Fitur                        | Manager | Uploader   | QC         | SBAP         |
+| ---------------------------- | ------- | ---------- | ---------- | ------------ |
+| User CRUD                    | ✅      | ❌         | ❌         | ❌           |
+| User Statistics              | ✅      | ❌         | ❌         | ❌           |
+| View Documents               | ✅      | ✅ (milik) | ✅         | ✅ (verified)|
+| View Inline (PDF Viewer)     | ✅      | ✅ (milik) | ✅ (milik) | ✅ (verified)|
+| Upload Dokumen               | ✅      | ✅         | ❌         | ❌           |
+| Update Dokumen               | ✅      | ✅ (milik) | ❌         | ❌           |
+| Soft Delete Dokumen          | ✅      | ✅ (milik) | ❌         | ❌           |
+| Bulk Delete Dokumen          | ✅      | ✅ (milik) | ❌         | ❌           |
+| Trash / Restore / Force Del  | ✅      | ❌         | ❌         | ❌           |
+| Verifikasi Dokumen           | ✅      | ❌         | ✅         | ❌           |
+| Revoke Verification          | ✅      | ❌         | ❌         | ❌           |
+| Download Dokumen             | ✅      | ✅ (milik) | ✅ (milik) | ✅ (verified)|
+| Bulk Download (ZIP)          | ✅      | ✅ (milik) | ✅ (milik) | ✅ (verified)|
+| Document Statistics          | ✅      | ✅         | ✅         | ❌           |
+| View Audit Logs              | ✅      | ❌         | ❌         | ❌           |
+| Export Audit Logs (CSV)      | ✅      | ❌         | ❌         | ❌           |
+| Generate Reports             | ✅      | ❌         | ❌         | ❌           |
+| Dashboard Stats              | ✅      | ❌         | ❌         | ❌           |
+| Notifications                | ✅      | ✅         | ✅         | ✅           |
+| System Settings              | ✅      | ❌         | ❌         | ❌           |
+| Master Data (Prodi/DocType)  | ✅      | ✅         | ✅         | ✅           |
+| QC Performance Report        | ✅      | ❌         | ❌         | ❌           |
+
+---
+
+## 📖 Swagger Documentation
+
+API memiliki dokumentasi interaktif yang di-generate otomatis dari kode PHP (L5-Swagger).
+
+```
+GET http://localhost:8000/api/documentation
+```
+
+Buka URL di atas di browser untuk melihat semua endpoint secara interaktif.
+
+---
+
+## 🐛 Troubleshooting
+
+### Error 401 Unauthenticated
+
+**Penyebab:**
+- Cookie session belum ada (belum login) atau sudah expired
+- Cookie `laravel_session` tidak terkirim
+- CSRF token salah atau tidak dikirim untuk request mutasi
+
+**Solusi:**
+1. Jalankan `GET /sanctum/csrf-cookie` → login ulang
+2. Pastikan Postman **Cookie jar** aktif
+3. Untuk POST/PUT/PATCH/DELETE, sertakan `X-XSRF-TOKEN: {{xsrf_token}}`
+
+---
+
+### Error 403 Forbidden
+
+**Penyebab:**
+- Role user tidak sesuai
+- Dokumen milik user lain
+- Status dokumen tidak memenuhi syarat akses
+
+**Solusi:**
+1. Check role user aktif: `GET /api/auth/me`
+2. Check ownership & status dokumen
+
+---
+
+### Error 422 Unprocessable Entity
+
+**Penyebab:**
+- Validation error (field required, format salah, enum tidak valid)
+- Business logic (dokumen terverifikasi tidak bisa diupdate/dihapus)
+
+**Solusi:**
+1. Baca pesan error di response body
+2. Pastikan nilai enum sesuai (prodi, document_type, status)
+
+---
+
+### Update Berhasil tapi Data Tidak Berubah (200 OK)
+
+**Penyebab:** Content-Type tidak di-set ke `application/json`
+
+**Solusi:**
+1. Di Postman, pilih body type **raw**
+2. Ubah dropdown dari **Text** menjadi **JSON**
+
+---
+
+## ✅ Quick Testing Checklist
+
+### Sebelum Testing:
 
 - [ ] Server Laravel running (`php artisan serve`)
-- [ ] Database migrated (`php artisan migrate`)
-- [ ] **Data Seeded** (`php artisan db:seed`)
-- [ ] Postman environment created with `xsrf_token` variable (diisi dari cookie `XSRF-TOKEN` setelah CSRF step)
+- [ ] Database migrated & seeded (`php artisan migrate:fresh && php artisan db:seed`)
+- [ ] Postman environment `Digitalisasi Arsip API` aktif dengan variable `xsrf_token`
 
 ### Authentication Flow (Session-Cookie):
 
-- [ ] `GET /sanctum/csrf-cookie` → simpan cookie + isi `xsrf_token`
-- [ ] POST `/api/auth/login` → cookie session aktif
-- [ ] GET `/api/auth/me` → verifikasi sesi aktif
-- [ ] POST `/api/auth/logout` → akhiri sesi
+- [ ] `GET /sanctum/csrf-cookie` → `xsrf_token` env variable terisi
+- [ ] `POST /api/auth/login` → cookie session aktif
+- [ ] `GET /api/auth/me` → verifikasi sesi aktif
+- [ ] `POST /api/auth/logout` → akhiri sesi
 
-### Core & Revision Features:
+### Core Features:
 
-- [ ] User Management (Manager only)
-- [ ] Document Upload (Uploader)
-- [ ] Document Verification & Notification Trigger (QC)
-- [ ] Notifications API (All Users)
-- [ ] System Settings API (Manager update)
-- [ ] Master Data Prodis & Document Types (All Users)
-- [ ] QC Performance Report & Online Status (Manager)
+- [ ] User Management (Manager only) — UC-01
+- [ ] Document Upload ke R2 (Uploader) — UC-04
+- [ ] Document Verification (QC) — UC-08
+- [ ] Document Download dari R2 (Manager/SBAP) — UC-10
+- [ ] Notifications (All Users) — UC-13
+- [ ] System Settings (Manager) — UC-14
+- [ ] Master Data Prodis & Document Types — UC-15
+- [ ] QC Performance Report (Manager) — UC-16
 
 ---
 
 ## ✅ Testing Selesai!
 
-**API Version:** v4.0 - Master Backend Revision API
-**Last Updated:** 28 Juli 2026
-**Security Level:** Production-Ready 🔒
-**Total Tests:** 109 Passed (388 Assertions)
-**Performance:** ~40% smaller API responses
+**API Version:** v5.0  
+**Last Updated:** 11 November 2026  
+**Security Level:** Production-Ready 🔒  
+**Storage:** Cloudflare R2 (arsip-digital bucket)  
+**Auth:** Sanctum Session-Cookie + CSRF
 
-### Key Improvements in v4.0:
+### Key Features:
 
-- ✅ **Notifications API & Event Triggers** (`/api/notifications`)
-- ✅ **System Settings API** (`/api/system-settings`)
-- ✅ **Master Data Prodis & Document Types** (`/api/prodis`, `/api/document-types`)
-- ✅ **QC Verifier Performance Report & Online Activity (`last_seen_at`)**
-- ✅ **Extended Document Statistics (`by_document_type`) & Multi-Criteria Filters**
-- ✅ **Dual-Layer Rate Limiting & Lockout Protection**
+- ✅ **Cloudflare R2 Storage** — semua file PDF via `Storage::disk('r2')`
+- ✅ **Notifications API** — per-user, unread badge, mark read/delete
+- ✅ **System Settings API** — konfigurasi global via Manager
+- ✅ **Master Data** — Prodi & Document Types (enum-driven)
+- ✅ **QC Performance Report** — statistik verifikator + online status
+- ✅ **Revoke Verification** — Manager dapat membatalkan verifikasi
+- ✅ **Soft Delete + Trash + Force Delete** — siklus hidup dokumen lengkap
+- ✅ **Bulk Operations** — delete multiple & download multiple (ZIP)
+- ✅ **Dual-Layer Rate Limiting & Account Lockout**
+- ✅ **PDF Magic Number Validation** — cegah file palsu
 
-**Security Features:** Rate Limit | Account Lockout | PDF Validation | Sanctum Session-Cookie Auth + CSRF | CORS | Audit Logs
+**Security Features:** Rate Limit | Account Lockout | PDF Validation | Sanctum Session-Cookie + CSRF | CORS | Audit Logs

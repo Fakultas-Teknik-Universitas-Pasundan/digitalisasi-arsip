@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AuditAction;
+use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\CheckEmailRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Resources\UserResource;
@@ -11,6 +12,7 @@ use App\Services\LoginAttemptService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
@@ -247,6 +249,60 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Logout berhasil.',
+        ], 200);
+    }
+
+    /**
+     * Change the password of the authenticated user.
+     */
+    #[OA\Post(
+        path: '/api/auth/change-password',
+        operationId: 'changePassword',
+        summary: 'Ubah Password',
+        description: 'Mengubah password user yang sedang login. Password lama harus benar.',
+        security: [['cookieAuth' => []]],
+        tags: ['Authentication'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['current_password', 'password', 'password_confirmation'],
+                properties: [
+                    new OA\Property(property: 'current_password', type: 'string', example: 'password'),
+                    new OA\Property(property: 'password', type: 'string', example: 'PasswordBaru123'),
+                    new OA\Property(property: 'password_confirmation', type: 'string', example: 'PasswordBaru123'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Password berhasil diubah', content: new OA\JsonContent(properties: [new OA\Property(property: 'message', type: 'string', example: 'Password berhasil diubah.')])),
+            new OA\Response(response: 401, description: 'Unauthenticated', content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse')),
+            new OA\Response(response: 422, description: 'Validation Error', content: new OA\JsonContent(ref: '#/components/schemas/ValidationError')),
+        ]
+    )]
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (!Hash::check($request->current_password, $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Password lama tidak sesuai.'],
+            ]);
+        }
+
+        $user->update(['password' => $request->password]);
+
+        AuditLog::log(
+            action: AuditAction::CHANGE_PASSWORD->value,
+            description: "User {$user->name} mengubah password.",
+            metadata: [
+                'user_id' => $user->id,
+                'email' => $user->email,
+            ],
+            userId: $user->id
+        );
+
+        return response()->json([
+            'message' => 'Password berhasil diubah.',
         ], 200);
     }
 

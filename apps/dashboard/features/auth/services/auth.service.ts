@@ -21,6 +21,18 @@ export const authService = {
     }
   },
 
+  async changePassword(payload: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }): Promise<{ message: string }> {
+    const res = await http.post<{ message: string }>(
+      "/api/auth/change-password",
+      payload,
+    );
+    return res.data;
+  },
+
   async me(): Promise<AuthUser | null> {
     try {
       const res = await http.get<{ data: AuthUser }>("/api/auth/me");

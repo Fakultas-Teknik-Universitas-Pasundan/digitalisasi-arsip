@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { FileSearch, Loader2, Upload } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
@@ -13,6 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/select";
+import { masterDataQueries } from "@/features/master-data/queries/master-data.queries";
+import { MasterDataSelect } from "@/features/master-data/components/master-data-select";
+import {
+  KELAS_OPTIONS,
+  TAHUN_AJARAN_OPTIONS,
+} from "@/features/documents/constants/document-metadata";
 import type { DocumentTypeOption } from "./document-type-selector";
 
 export interface MetadataFormState {
@@ -33,26 +40,6 @@ interface MetadataFormProps {
   isSubmitting?: boolean;
 }
 
-const PRODI_OPTIONS = [
-  "Teknik Informatika",
-  "Teknologi Pangan",
-  "Teknik Industri",
-  "Teknik Mesin",
-  "Teknik Lingkungan",
-  "Perencanaan Wilayah dan Kota",
-];
-
-const TAHUN_AJARAN_OPTIONS = [
-  "2025/2026",
-  "2024/2025",
-  "2023/2024",
-  "2022/2023",
-  "2021/2022",
-  "2020/2021",
-];
-
-const KELAS_OPTIONS = ["A", "B", "C", "D", "NR"];
-
 export function MetadataForm({
   documentType,
   file,
@@ -62,6 +49,7 @@ export function MetadataForm({
   isSubmitting = false,
 }: MetadataFormProps) {
   const isNilai = documentType === "nilai";
+  const prodisQuery = useQuery(masterDataQueries.prodis());
 
   return (
     <Card className="border border-border/60 bg-card shadow-sm h-full flex flex-col justify-between">
@@ -94,22 +82,21 @@ export function MetadataForm({
                 <Label className="text-xs font-semibold text-foreground">
                   Program Studi <span className="text-destructive">*</span>
                 </Label>
-                <Select
+                <MasterDataSelect
                   value={formData.prodi}
-                  onValueChange={(val) => onChange("prodi", val || "")}
-                  required
-                >
-                  <SelectTrigger className="w-full h-10 text-xs">
-                    <SelectValue placeholder="Pilih Program Studi" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRODI_OPTIONS.map((prodi) => (
-                      <SelectItem key={prodi} value={prodi} className="text-xs">
-                        {prodi}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onValueChange={(val) => onChange("prodi", val)}
+                  options={(prodisQuery.data ?? []).map((prodi) => ({
+                    value: prodi.name,
+                    label: prodi.name,
+                  }))}
+                  placeholder="Pilih Program Studi"
+                  isLoading={prodisQuery.isLoading}
+                  isError={prodisQuery.isError}
+                  onRetry={() => prodisQuery.refetch()}
+                  emptyLabel="Belum ada program studi aktif."
+                  triggerClassName="w-full h-10 text-xs"
+                  className="w-full"
+                />
               </div>
 
               {/* Conditional fields for 'Nilai' */}

@@ -19,6 +19,11 @@ enum AuditAction: string
     case LOGOUT = 'logout';
     case UPDATE_SETTINGS = 'update_settings';
     case CREATE_PRODI = 'create_prodi';
+    case CHANGE_PASSWORD = 'change_password';
+    case CREATE_BACKUP = 'create_backup';
+    case VERIFY_BACKUP = 'verify_backup';
+    case DOWNLOAD_BACKUP = 'download_backup';
+    case GENERATE_REPORT = 'generate_report';
 
     /**
      * Get the label for the action.
@@ -41,6 +46,11 @@ enum AuditAction: string
             self::LOGOUT => 'Keluar',
             self::UPDATE_SETTINGS => 'Update Pengaturan',
             self::CREATE_PRODI => 'Tambah Prodi',
+            self::CHANGE_PASSWORD => 'Ubah Password',
+            self::CREATE_BACKUP => 'Buat Backup',
+            self::VERIFY_BACKUP => 'Verifikasi Backup',
+            self::DOWNLOAD_BACKUP => 'Unduh Backup',
+            self::GENERATE_REPORT => 'Buat Laporan',
         };
     }
 
@@ -50,10 +60,10 @@ enum AuditAction: string
     public function color(): string
     {
         return match ($this) {
-            self::VERIFY_DOCUMENT, self::CREATE_USER, self::LOGIN => 'success',
+            self::VERIFY_DOCUMENT, self::CREATE_USER, self::LOGIN, self::VERIFY_BACKUP => 'success',
             self::REJECT_DOCUMENT, self::DELETE_USER, self::DELETE_DOCUMENT, self::REVOKE_VERIFICATION => 'danger',
-            self::UPLOAD_DOCUMENT, self::UPDATE_USER, self::UPDATE_DOCUMENT, self::UPDATE_SETTINGS => 'primary',
-            self::CREATE_PRODI => 'info',
+            self::UPLOAD_DOCUMENT, self::UPDATE_USER, self::UPDATE_DOCUMENT, self::UPDATE_SETTINGS, self::CHANGE_PASSWORD, self::CREATE_BACKUP => 'primary',
+            self::CREATE_PRODI, self::GENERATE_REPORT, self::DOWNLOAD_BACKUP => 'info',
             default => 'secondary',
         };
     }

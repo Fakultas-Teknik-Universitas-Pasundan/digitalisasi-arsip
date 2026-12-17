@@ -4,8 +4,9 @@ import { QCVerificationPageView } from "@/features/dashboard/components/views/qc
 import { Skeleton } from "@repo/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Verifikasi Dokumen - Quality Control",
-  description: "Review dan verifikasi dokumen yang diunggah oleh Tim Uploader.",
+  title: "Verifikasi Dokumen",
+  description:
+    "Review dan verifikasi dokumen yang diunggah oleh Tim Uploader.",
 };
 
 export default function VerificationPage() {

@@ -54,7 +54,6 @@ export const EditUserModal = ({ id }: { id: number }) => {
               new KeyboardEvent("keydown", { key: "Escape" }),
             );
           },
-          /* TODO: handle error */
           onError: (err) => {
             if (isAxiosError(err)) {
               switch (err.response?.status) {

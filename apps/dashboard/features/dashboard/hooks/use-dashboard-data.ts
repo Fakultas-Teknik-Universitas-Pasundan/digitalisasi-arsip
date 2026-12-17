@@ -3,7 +3,6 @@ import { dashboardQueries } from "../queries/dashboard.queries";
 import type {
   YearlyStat,
   DocumentTypeStat,
-  QCStaffStat,
   NotificationItem,
 } from "../types/dashboard.types";
 
@@ -47,7 +46,10 @@ export function useDashboardData(startDate?: string, endDate?: string) {
 
   const secondaryMetrics = {
     todayActivity: auditApi?.today_total ?? 0,
-    avgVerifyTime: "1.2 Hari",
+    avgVerifyTime:
+      globalDocApi?.avg_verification_time ??
+      filteredDocApi?.avg_verification_time ??
+      "-",
     activeStaffRatio:
       userApi?.active_users !== undefined && userApi?.total_users !== undefined
         ? `${userApi.active_users}/${userApi.total_users}`
@@ -131,102 +133,15 @@ export function useDashboardData(startDate?: string, endDate?: string) {
       });
     }
 
-    return [
-      {
-        id: 101,
-        title: "Dokumen Menunggu Verifikasi",
-        message: `${primaryMetrics.pendingDocuments} dokumen memerlukan tindakan verifikasi dari Tim QC.`,
-        time: "Hari Ini",
-        type: "warning",
-        iconName: "alert-circle",
-        bgColor:
-          "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800",
-        textColor: "text-amber-900 dark:text-amber-300",
-        iconColor: "text-amber-600 dark:text-amber-400",
-        href: "/verification",
-      },
-      {
-        id: 102,
-        title: "Dokumen Berhasil Diverifikasi",
-        message: `${primaryMetrics.verifiedDocuments} dokumen akademik terverifikasi siap diakses SBAP.`,
-        time: "Hari Ini",
-        type: "success",
-        iconName: "check-circle",
-        bgColor:
-          "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800",
-        textColor: "text-emerald-900 dark:text-emerald-300",
-        iconColor: "text-emerald-600 dark:text-emerald-400",
-        href: "/verified-documents",
-      },
-      {
-        id: 103,
-        title: "Pemberitahuan Sistem Digital Arsip",
-        message:
-          "Sistem pengarsipan digital terhubung dengan Sanctum API & database terpusat.",
-        time: "Terbaru",
-        type: "info",
-        iconName: "info",
-        bgColor:
-          "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800",
-        textColor: "text-blue-900 dark:text-blue-300",
-        iconColor: "text-blue-600 dark:text-blue-400",
-        href: "/log-activity",
-      },
-    ];
+        return [];
   })();
 
-  // 1. Yearly Stats Breakdown
+  // 1. Yearly Stats Breakdown (yearly_stats from /api/documents/statistics)
   const yearlyStats: YearlyStat[] = (() => {
     const rawYearly = (globalDocApi as unknown as Record<string, unknown>)
       ?.yearly_stats as YearlyStat[] | undefined;
-    if (Array.isArray(rawYearly) && rawYearly.length > 0) {
-      return rawYearly;
-    }
 
-    const currentYear = new Date().getFullYear();
-    const total = primaryMetrics.totalDocuments || 120;
-    return [
-      {
-        year: String(currentYear - 4),
-        nilai: Math.round(total * 0.04),
-        transkrip: Math.round(total * 0.03),
-        ijazah: Math.round(total * 0.02),
-        bas: Math.round(total * 0.01),
-        total: Math.round(total * 0.1),
-      },
-      {
-        year: String(currentYear - 3),
-        nilai: Math.round(total * 0.08),
-        transkrip: Math.round(total * 0.05),
-        ijazah: Math.round(total * 0.03),
-        bas: Math.round(total * 0.02),
-        total: Math.round(total * 0.18),
-      },
-      {
-        year: String(currentYear - 2),
-        nilai: Math.round(total * 0.11),
-        transkrip: Math.round(total * 0.07),
-        ijazah: Math.round(total * 0.04),
-        bas: Math.round(total * 0.03),
-        total: Math.round(total * 0.25),
-      },
-      {
-        year: String(currentYear - 1),
-        nilai: Math.round(total * 0.14),
-        transkrip: Math.round(total * 0.09),
-        ijazah: Math.round(total * 0.05),
-        bas: Math.round(total * 0.04),
-        total: Math.round(total * 0.32),
-      },
-      {
-        year: String(currentYear),
-        nilai: Math.round(total * 0.07),
-        transkrip: Math.round(total * 0.04),
-        ijazah: Math.round(total * 0.02),
-        bas: Math.round(total * 0.02),
-        total: Math.round(total * 0.15),
-      },
-    ];
+    return Array.isArray(rawYearly) ? rawYearly : [];
   })();
 
   // 2. Document Types Distribution Breakdown
@@ -278,92 +193,7 @@ export function useDashboardData(startDate?: string, endDate?: string) {
         }));
     }
 
-    const total = primaryMetrics.totalDocuments || 100;
-    return [
-      {
-        name: "Nilai",
-        count: Math.round(total * 0.45),
-        percentage: 45,
-        color: "var(--chart-1)",
-      },
-      {
-        name: "Transkrip",
-        count: Math.round(total * 0.3),
-        percentage: 30,
-        color: "var(--chart-2)",
-      },
-      {
-        name: "Ijazah",
-        count: Math.round(total * 0.15),
-        percentage: 15,
-        color: "var(--chart-3)",
-      },
-      {
-        name: "Berita Acara Sidang",
-        count: Math.round(total * 0.1),
-        percentage: 10,
-        color: "var(--chart-4)",
-      },
-    ];
-  })();
-
-  // 3. QC Staff Performance Breakdown (Support Full 24 Staff Members with Online Realtime Tracking)
-  const qcStaffData: QCStaffStat[] = (() => {
-    const rawQC = (globalDocApi as unknown as Record<string, unknown>)
-      ?.qc_staff_stats as QCStaffStat[] | undefined;
-    if (Array.isArray(rawQC) && rawQC.length > 0) {
-      return rawQC;
-    }
-
-    const staffNames = [
-      "Budi Santoso",
-      "Siti Rahma",
-      "Ahmad Hidayat",
-      "Dewi Lestari",
-      "Rian Pratama",
-      "Eka Wijaya",
-      "Fajri Ramadhan",
-      "Gita Gutawa",
-      "Hendra Kurniawan",
-      "Indah Permata",
-      "Joko Widodo",
-      "Kiki Amalia",
-      "Lukman Hakim",
-      "Maya Septha",
-      "Nanda Putri",
-      "Oki Setiana",
-      "Putri Marino",
-      "Qori Sandioriva",
-      "Rizky Febian",
-      "Sandiaga Uno",
-      "Tania Putri",
-      "Umar Faruq",
-      "Vina Panduwinata",
-      "Wawan Setiawan",
-    ];
-
-    const totalStaff = userApi?.total_users || 24;
-
-    return Array.from({ length: totalStaff }, (_, idx) => {
-      const name = staffNames[idx % staffNames.length]!;
-      const isOnline = idx < 6; // 6 staff currently online
-      const verifiedCount = Math.max(1, Math.round((24 - idx) * 3.5));
-      const rejectedCount = idx % 5 === 0 ? 1 : 0;
-      const successRate = `${Math.min(100, Math.max(90, 100 - idx * 0.4)).toFixed(0)}%`;
-
-      return {
-        id: idx + 1,
-        staff: name,
-        role: idx % 2 === 0 ? "Verifikator Utama (QC)" : "Staff QC Akademik",
-        email: `${name.toLowerCase().replace(/\s+/g, ".")}@unpas.ac.id`,
-        terverifikasi: verifiedCount,
-        ditolak: rejectedCount,
-        avgTime: `${(0.8 + (idx % 4) * 0.3).toFixed(1)} Hari`,
-        successRate,
-        isOnline,
-        lastSeen: isOnline ? "Aktif Sekarang" : `${(idx + 1) * 12} menit lalu`,
-      };
-    });
+    return [];
   })();
 
   return {
@@ -372,7 +202,6 @@ export function useDashboardData(startDate?: string, endDate?: string) {
     secondaryMetrics,
     yearlyStats,
     documentTypes,
-    qcStaffData,
     notificationsData: apiNotifications,
     refetch: () => {
       reportsStatsQuery.refetch();

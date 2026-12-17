@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { UploadCloud, FileText, X, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/card";
 import { Button } from "@repo/ui/button";
+import { systemSettingsQueries } from "@/features/system-settings/queries/system-settings.queries";
 
 interface FileDropzoneProps {
   selectedFile: File | null;
@@ -16,6 +19,38 @@ export function FileDropzone({
 }: FileDropzoneProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const { data: settings } = useQuery(systemSettingsQueries.settings());
+  const maxMb = Number(settings?.max_upload_size_mb) || 7;
+  const allowedTypes = (settings?.allowed_file_types ?? "pdf")
+    .split(",")
+    .map((type) => type.trim().toLowerCase())
+    .filter(Boolean);
+  const accept = allowedTypes.map((type) => `.${type}`).join(",");
+  const allowedLabel = allowedTypes
+    .map((type) => type.toUpperCase())
+    .join(", ");
+
+  const validateFile = (file: File) => {
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+
+    if (!allowedTypes.includes(extension)) {
+      toast.error(`File harus berformat ${allowedLabel}.`);
+      return false;
+    }
+
+    if (file.size < 1024 * 1024) {
+      toast.error("Ukuran file minimal 1 MB.");
+      return false;
+    }
+
+    if (file.size > maxMb * 1024 * 1024) {
+      toast.error(`Ukuran file maksimal ${maxMb} MB.`);
+      return false;
+    }
+
+    return true;
+  };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -32,7 +67,7 @@ export function FileDropzone({
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
-      if (file.type === "application/pdf") {
+      if (validateFile(file)) {
         onFileSelect(file);
       }
     }
@@ -40,7 +75,12 @@ export function FileDropzone({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
-      onFileSelect(e.target.files[0]);
+      const file = e.target.files[0];
+      if (validateFile(file)) {
+        onFileSelect(file);
+      } else {
+        e.target.value = "";
+      }
     }
   };
 
@@ -55,7 +95,7 @@ export function FileDropzone({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,application/pdf"
+          accept={accept}
           onChange={handleFileChange}
           className="hidden"
         />
@@ -74,8 +114,8 @@ export function FileDropzone({
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • PDF
-                  Document
+                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB •{" "}
+                  {selectedFile.name.split(".").pop()?.toUpperCase() ?? "PDF"}
                 </p>
               </div>
             </div>
@@ -109,7 +149,7 @@ export function FileDropzone({
               Klik untuk memilih file atau drag & drop
             </p>
             <p className="text-[11px] text-muted-foreground mt-0.5 mb-3">
-              Format: PDF • Maksimal 5 MB
+              Format: {allowedLabel} • Maksimal {maxMb} MB
             </p>
 
             <Button
@@ -120,7 +160,7 @@ export function FileDropzone({
                 fileInputRef.current?.click();
               }}
             >
-              Pilih File PDF
+              Pilih File
             </Button>
           </div>
         )}
